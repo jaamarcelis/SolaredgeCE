@@ -59,15 +59,33 @@
           "telemetry_interval": "Interval omvormertelemetrie",
           "panels_interval": "Interval paneeldata",
           "info_interval": "Interval weer en alerts",
+          "update_window": "Wanneer productiedata ophalen",
           "include_optimizers": "Per optimizer (paneel) een apparaat aanmaken",
           "telemetry_metrics": "Op te halen omvormermetrics (leeg = alle)",
           "history_days": "Historie importeren: aantal dagen",
           "history_interval": "Historie importeren: interval"
         },
         "data_description": {
+          "update_window": "Geldt voor live energiestroom, energie, omvormertelemetrie en paneeldata. Buiten het venster houden die sensoren hun laatste waarde. Weer, alerts en communicatiestatus worden altijd bijgewerkt.",
           "telemetry_metrics": "Automatisch ontdekt via de SolarEdge-API voor jouw omvormertype.",
           "history_days": "Zonder begindatum importeert de actie zoveel dagen tot en met vandaag.",
           "history_interval": "5 minuten schrijft ook kortetermijnstatistieken; Home Assistant bewaart die zo lang als keep_days van de recorder (standaard 10 dagen)."
+        }
+      },
+      "window_time": {
+        "title": "Updatevenster: tussen twee tijden",
+        "description": "Productiedata wordt alleen tussen deze tijden opgehaald. Ligt de begintijd na de eindtijd, dan loopt het venster over middernacht.",
+        "data": {
+          "window_start": "Van",
+          "window_end": "Tot"
+        }
+      },
+      "window_sun": {
+        "title": "Updatevenster: zonsopgang tot zonsondergang",
+        "description": "Productiedata wordt alleen opgehaald tussen de tijden van deze twee sensoren (alleen de tijd van de dag telt, niet de datum). De eigen sensoren Zonsopkomst en Zonsondergang van de site zijn standaard uitgeschakeld; schakel ze eerst in, of gebruik sensor.sun_next_rising en sensor.sun_next_setting van de Zon-integratie. Heeft een sensor geen geldige tijd, dan wordt er gewoon opgehaald.",
+        "data": {
+          "sunrise_entity": "Sensor zonsopgang",
+          "sunset_entity": "Sensor zonsondergang"
         }
       },
       "import_device": {
@@ -103,7 +121,9 @@
     },
     "error": {
       "invalid_period": "De begindatum mag niet na de einddatum liggen.",
-      "no_metrics": "Kies minstens één sensor."
+      "no_metrics": "Kies minstens één sensor.",
+      "same_time": "Begin- en eindtijd moeten verschillen.",
+      "same_entity": "Kies twee verschillende sensoren."
     }
   },
   "entity": {
@@ -354,6 +374,13 @@
     }
   },
   "selector": {
+    "update_window": {
+      "options": {
+        "always": "Altijd (geen limiet)",
+        "time": "Alleen tussen twee tijden",
+        "sun": "Alleen tussen zonsopgang en zonsondergang"
+      }
+    },
     "history_interval": {
       "options": {
         "max": "Maximaal (zo nauwkeurig mogelijk)",

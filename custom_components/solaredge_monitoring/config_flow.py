@@ -4,20 +4,24 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Mapping
-from datetime import date
+from datetime import date, time
 import logging
 from typing import Any
 
 import aiohttp
+from homeassistant.components.sensor import SensorDeviceClass
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState, ConfigFlow, ConfigFlowResult, OptionsFlowWithReload
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
 from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
     DateSelector,
+    EntitySelector,
+    EntitySelectorConfig,
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
@@ -28,6 +32,7 @@ from homeassistant.helpers.selector import (
     TextSelector,
     TextSelectorConfig,
     TextSelectorType,
+    TimeSelector,
 )
 from homeassistant.util import dt as dt_util
 import voluptuous as vol
@@ -51,15 +56,22 @@ from .const import (
     CONF_PANELS_INTERVAL,
     CONF_SITE_ID,
     CONF_SITE_NAME,
+    CONF_SUNRISE_ENTITY,
+    CONF_SUNSET_ENTITY,
     CONF_TELEMETRY_INTERVAL,
     CONF_TELEMETRY_METRICS,
     CONF_TOKENS,
+    CONF_UPDATE_WINDOW,
+    CONF_WINDOW_END,
+    CONF_WINDOW_START,
     DEFAULT_ENERGY_INTERVAL,
     DEFAULT_HISTORY_DAYS,
     DEFAULT_INFO_INTERVAL,
     DEFAULT_LIVE_INTERVAL,
     DEFAULT_PANELS_INTERVAL,
     DEFAULT_TELEMETRY_INTERVAL,
+    DEFAULT_WINDOW_END,
+    DEFAULT_WINDOW_START,
     DOMAIN,
     HISTORY_INTERVAL_HOUR,
     HISTORY_INTERVAL_MAX,
@@ -67,6 +79,11 @@ from .const import (
     HISTORY_MODE_OVERWRITE,
     HISTORY_MODES,
     MAX_HISTORY_DAYS,
+    UPDATE_WINDOW_ALWAYS,
+    UPDATE_WINDOW_SUN,
+    UPDATE_WINDOW_TIME,
+    UPDATE_WINDOWS,
+    WINDOW_KEYS,
 )
 from .services import async_run_import, summary
 from .statistics_import import ImportResult, importable_metrics
@@ -250,6 +267,7 @@ class SolarEdgeOptionsFlow(OptionsFlowWithReload):
 
     _device_id: str
     _task: asyncio.Task[ImportResult]
+    _settings: dict[str, Any]
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Menu: instellingen of statistieken importeren (alleen als de integratie geladen is)."""
@@ -258,11 +276,18 @@ class SolarEdgeOptionsFlow(OptionsFlowWithReload):
         return self.async_show_menu(step_id="init", menu_options=["settings", "import_device"])
 
     async def async_step_settings(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Eén formulier met alle instellingen."""
-        if user_input is not None:
-            return self.async_create_entry(data=user_input)
-
+        """Eén formulier met alle instellingen; bij een updatevenster volgt een stap voor de tijden of sensoren."""
         options = self.config_entry.options
+        if user_input is not None:
+            # Venstergegevens van een eerdere keuze bewaren, zodat ze bij terugschakelen weer klaarstaan
+            self._settings = {**{k: options[k] for k in WINDOW_KEYS if k in options}, **user_input}
+            mode = user_input.get(CONF_UPDATE_WINDOW, UPDATE_WINDOW_ALWAYS)
+            if mode == UPDATE_WINDOW_TIME:
+                return await self.async_step_window_time()
+            if mode == UPDATE_WINDOW_SUN:
+                return await self.async_step_window_sun()
+            return self.async_create_entry(data=self._settings)
+
         metric_options: list[SelectOptionDict] = []
         runtime = getattr(self.config_entry, "runtime_data", None)
         if runtime is not None:
@@ -295,6 +320,11 @@ class SolarEdgeOptionsFlow(OptionsFlowWithReload):
             vol.Required(CONF_INFO_INTERVAL, default=options.get(CONF_INFO_INTERVAL, DEFAULT_INFO_INTERVAL)): minutes(
                 DEFAULT_INFO_INTERVAL, 1440
             ),
+            vol.Required(CONF_UPDATE_WINDOW, default=options.get(CONF_UPDATE_WINDOW, UPDATE_WINDOW_ALWAYS)): SelectSelector(
+                SelectSelectorConfig(
+                    options=list(UPDATE_WINDOWS), translation_key=CONF_UPDATE_WINDOW, mode=SelectSelectorMode.LIST
+                )
+            ),
             vol.Required(CONF_INCLUDE_OPTIMIZERS, default=options.get(CONF_INCLUDE_OPTIMIZERS, True)): bool,
             vol.Required(CONF_HISTORY_DAYS, default=options.get(CONF_HISTORY_DAYS, DEFAULT_HISTORY_DAYS)): NumberSelector(
                 NumberSelectorConfig(min=1, max=MAX_HISTORY_DAYS, step=1, mode=NumberSelectorMode.BOX, unit_of_measurement="d")
@@ -312,6 +342,54 @@ class SolarEdgeOptionsFlow(OptionsFlowWithReload):
                 SelectSelectorConfig(options=metric_options, multiple=True)
             )
         return self.async_show_form(step_id="settings", data_schema=vol.Schema(schema))
+
+    async def async_step_window_time(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Updatevenster tussen twee vaste tijden."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            if time.fromisoformat(user_input[CONF_WINDOW_START]) == time.fromisoformat(user_input[CONF_WINDOW_END]):
+                errors["base"] = "same_time"
+            else:
+                return self.async_create_entry(data={**self._settings, **user_input})
+        schema = vol.Schema(
+            {
+                vol.Required(CONF_WINDOW_START): TimeSelector(),
+                vol.Required(CONF_WINDOW_END): TimeSelector(),
+            }
+        )
+        suggested = {
+            CONF_WINDOW_START: self._settings.get(CONF_WINDOW_START, DEFAULT_WINDOW_START),
+            CONF_WINDOW_END: self._settings.get(CONF_WINDOW_END, DEFAULT_WINDOW_END),
+        }
+        return self.async_show_form(
+            step_id="window_time",
+            data_schema=self.add_suggested_values_to_schema(schema, user_input or suggested),
+            errors=errors,
+        )
+
+    async def async_step_window_sun(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Updatevenster tussen zonsopgang en zonsondergang, uit twee timestamp-sensoren."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            if user_input[CONF_SUNRISE_ENTITY] == user_input[CONF_SUNSET_ENTITY]:
+                errors["base"] = "same_entity"
+            else:
+                return self.async_create_entry(data={**self._settings, **user_input})
+        timestamp = EntitySelector(EntitySelectorConfig(domain="sensor", device_class=SensorDeviceClass.TIMESTAMP))
+        schema = vol.Schema({vol.Required(CONF_SUNRISE_ENTITY): timestamp, vol.Required(CONF_SUNSET_ENTITY): timestamp})
+        # Standaard de eigen zonsopgang/-ondergangsensoren van de site
+        registry = er.async_get(self.hass)
+        site_id = self.config_entry.data[CONF_SITE_ID]
+        suggested: dict[str, Any] = {}
+        for key, sensor_key in ((CONF_SUNRISE_ENTITY, "sunrise"), (CONF_SUNSET_ENTITY, "sunset")):
+            value = self._settings.get(key) or registry.async_get_entity_id("sensor", DOMAIN, f"{site_id}_site_{sensor_key}")
+            if value:
+                suggested[key] = value
+        return self.async_show_form(
+            step_id="window_sun",
+            data_schema=self.add_suggested_values_to_schema(schema, user_input or suggested),
+            errors=errors,
+        )
 
     async def async_step_import_device(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Kies het device; alleen devices met minstens één sensor met historie."""

@@ -23,6 +23,20 @@ CONF_TELEMETRY_METRICS: Final = "telemetry_metrics"  # lijst "categorie.uri"; le
 CONF_HISTORY_DAYS: Final = "history_days"  # actie zonder begindatum: aantal dagen tot en met vandaag
 CONF_HISTORY_INTERVAL: Final = "history_interval"  # standaardinterval bij importeren via de opties
 
+# Updatevenster: productiedata (live, energy, telemetry, panels) alleen binnen dit venster ophalen
+CONF_UPDATE_WINDOW: Final = "update_window"
+CONF_WINDOW_START: Final = "window_start"  # "HH:MM:SS"
+CONF_WINDOW_END: Final = "window_end"  # "HH:MM:SS"
+CONF_SUNRISE_ENTITY: Final = "sunrise_entity"  # sensor met device_class timestamp
+CONF_SUNSET_ENTITY: Final = "sunset_entity"  # sensor met device_class timestamp
+UPDATE_WINDOW_ALWAYS: Final = "always"
+UPDATE_WINDOW_TIME: Final = "time"
+UPDATE_WINDOW_SUN: Final = "sun"
+UPDATE_WINDOWS: Final = (UPDATE_WINDOW_ALWAYS, UPDATE_WINDOW_TIME, UPDATE_WINDOW_SUN)
+WINDOW_KEYS: Final = (CONF_WINDOW_START, CONF_WINDOW_END, CONF_SUNRISE_ENTITY, CONF_SUNSET_ENTITY)
+DEFAULT_WINDOW_START: Final = "06:00:00"
+DEFAULT_WINDOW_END: Final = "22:00:00"
+
 HISTORY_INTERVAL_FIVE_MINUTES: Final = "five_minutes"
 HISTORY_INTERVAL_HOUR: Final = "hour"
 HISTORY_INTERVAL_DAY: Final = "day"

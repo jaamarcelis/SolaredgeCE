@@ -92,6 +92,7 @@ Hoe het werkt:
 ### Opties
 **Instellingen → SolarEdge Monitoring → Configureren:**
 - pollintervallen per soort data (live 60 s, energie 5 min, telemetrie en panelen 15 min, weer en alerts 30 min)
+- updatevenster voor productiedata (live, energie, telemetrie, panelen): altijd (standaard), alleen tussen twee tijden, of alleen tussen zonsopgang en zonsondergang op basis van twee timestamp-sensoren naar keuze (bijv. de eigen Zonsopkomst/Zonsondergang of `sensor.sun_next_rising`/`sensor.sun_next_setting`). Buiten het venster houden de sensoren hun laatste waarde; weer, alerts en communicatie worden altijd bijgewerkt. Opent het venster, dan wordt binnen een minuut opgehaald.
 - devices per optimizer aan/uit
 - welke omvormermetrics opgehaald worden (de lijst wordt automatisch gevuld vanuit de API)
 - aantal dagen (actie zonder begindatum) en standaardinterval voor het importeren van historie (standaard 14 dagen, 1 uur)
@@ -104,6 +105,7 @@ custom_components/solaredge_monitoring/
   discovery.py    bouwt het SiteModel (apparaten + metrics) uit de API
   metrics.py      metric-metadata → device_class / eenheid / state_class
   coordinator.py  6 coordinators met eigen intervallen
+  update_window.py  updatevenster (tijden of zon) voor de coordinators met productiedata
   sensor.py  binary_sensor.py  weather.py  config_flow.py  diagnostics.py
   statistics_import.py  historie importeren in de recorderstatistieken; services.py registreert de actie
 tests/api          API-client (draait ook op Windows)

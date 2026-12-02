@@ -7,6 +7,7 @@ from unittest.mock import AsyncMock, patch
 from homeassistant import config_entries
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.solaredge_monitoring.api import AuthTokens, InvalidCredentialsError, MfaRequiredError
@@ -161,3 +162,66 @@ async def test_options_flow_lists_discovered_metrics(
     assert runtime.panels is None
     assert runtime.live.update_interval.total_seconds() == 120
     assert [s.key for s in runtime.telemetry.active_metrics("ONE_PHASE_INVERTER")] == ["measurements.ac_voltage"]
+    assert runtime.live.window is None  # standaard geen updatevenster
+
+
+SETTINGS = {
+    "live_interval": 60,
+    "energy_interval": 5,
+    "telemetry_interval": 15,
+    "panels_interval": 15,
+    "info_interval": 30,
+    "include_optimizers": True,
+}
+
+
+async def _open_settings(hass: HomeAssistant, entry: MockConfigEntry) -> str:
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "settings"})
+    return result["flow_id"]
+
+
+async def test_options_flow_time_window(hass: HomeAssistant, patch_session: FakeSession, config_entry: MockConfigEntry) -> None:
+    flow_id = await _open_settings(hass, config_entry)
+    result = await hass.config_entries.options.async_configure(flow_id, {**SETTINGS, "update_window": "time"})
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "window_time"
+
+    result = await hass.config_entries.options.async_configure(flow_id, {"window_start": "07:00:00", "window_end": "07:00:00"})
+    assert result["errors"] == {"base": "same_time"}
+
+    result = await hass.config_entries.options.async_configure(flow_id, {"window_start": "07:00:00", "window_end": "21:30:00"})
+    await hass.async_block_till_done()
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert config_entry.options["update_window"] == "time"
+    assert config_entry.options["window_end"] == "21:30:00"
+    runtime = config_entry.runtime_data
+    assert runtime.live.window is runtime.window
+    assert runtime.info.window is None
+
+    # Terug naar altijd: de tijden blijven bewaard voor later
+    flow_id = (await hass.config_entries.options.async_init(config_entry.entry_id))["flow_id"]
+    await hass.config_entries.options.async_configure(flow_id, {"next_step_id": "settings"})
+    result = await hass.config_entries.options.async_configure(flow_id, {**SETTINGS, "update_window": "always"})
+    await hass.async_block_till_done()
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert config_entry.options["update_window"] == "always"
+    assert config_entry.options["window_start"] == "07:00:00"
+
+
+async def test_options_flow_sun_window_suggests_own_sensors(
+    hass: HomeAssistant, patch_session: FakeSession, config_entry: MockConfigEntry
+) -> None:
+    flow_id = await _open_settings(hass, config_entry)
+    result = await hass.config_entries.options.async_configure(flow_id, {**SETTINGS, "update_window": "sun"})
+    assert result["step_id"] == "window_sun"
+    suggested = {str(k): k.description["suggested_value"] for k in result["data_schema"].schema if k.description}
+    registry = er.async_get(hass)
+    sunrise = registry.async_get_entity_id("sensor", DOMAIN, f"{SITE_ID}_site_sunrise")
+    assert sunrise and suggested["sunrise_entity"] == sunrise
+
+    result = await hass.config_entries.options.async_configure(flow_id, {"sunrise_entity": sunrise, "sunset_entity": sunrise})
+    assert result["errors"] == {"base": "same_entity"}

@@ -59,15 +59,33 @@
           "telemetry_interval": "Inverter telemetry interval",
           "panels_interval": "Panel data interval",
           "info_interval": "Weather and alerts interval",
+          "update_window": "When to fetch production data",
           "include_optimizers": "Create a device per optimizer (panel)",
           "telemetry_metrics": "Inverter metrics to retrieve (empty = all)",
           "history_days": "History import: number of days",
           "history_interval": "History import: interval"
         },
         "data_description": {
+          "update_window": "Applies to live power flow, energy, inverter telemetry and panel data. Outside the window these sensors keep their last value. Weather, alerts and communication status are always updated.",
           "telemetry_metrics": "Discovered automatically from the SolarEdge API for your inverter type.",
           "history_days": "Without a start date the action imports this many days up to and including today.",
           "history_interval": "5 minutes also writes short-term statistics; Home Assistant keeps those for the recorder's keep_days (default 10 days)."
+        }
+      },
+      "window_time": {
+        "title": "Update window: between two times",
+        "description": "Production data is only fetched between these times. If the start time is after the end time, the window runs past midnight.",
+        "data": {
+          "window_start": "From",
+          "window_end": "Until"
+        }
+      },
+      "window_sun": {
+        "title": "Update window: sunrise to sunset",
+        "description": "Production data is only fetched between the times of these two sensors (only the time of day counts, not the date). The site's own Sunrise and Sunset sensors are disabled by default; enable them first, or use sensor.sun_next_rising and sensor.sun_next_setting from the Sun integration. If a sensor has no valid time, data is fetched anyway.",
+        "data": {
+          "sunrise_entity": "Sunrise sensor",
+          "sunset_entity": "Sunset sensor"
         }
       },
       "import_device": {
@@ -103,7 +121,9 @@
     },
     "error": {
       "invalid_period": "The start date must not be after the end date.",
-      "no_metrics": "Choose at least one sensor."
+      "no_metrics": "Choose at least one sensor.",
+      "same_time": "The start and end time must differ.",
+      "same_entity": "Choose two different sensors."
     }
   },
   "entity": {
@@ -354,6 +374,13 @@
     }
   },
   "selector": {
+    "update_window": {
+      "options": {
+        "always": "Always (no limit)",
+        "time": "Only between two times",
+        "sun": "Only between sunrise and sunset"
+      }
+    },
     "history_interval": {
       "options": {
         "max": "Maximum (as accurate as possible)",

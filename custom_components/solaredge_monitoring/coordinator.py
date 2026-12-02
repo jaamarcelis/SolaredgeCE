@@ -1,13 +1,16 @@
 """DataUpdateCoordinators: elke soort data met een eigen, passend pollinterval.
 
-| Coordinator | Endpoints                                                                    | Standaard |
-|-------------|------------------------------------------------------------------------------|-----------|
-| static      | discovery (site, apparaten, metrics)                                         | 24 uur    |
-| live        | power-flow v2, live-power                                                    | 60 s      |
-| energy      | sitesMeasurements, energie vandaag, omvormers, batterij, curtailment         | 5 min     |
-| telemetry   | generate-chart voor omvormers (ontdekte metrics)                             | 15 min    |
-| panels      | energie per paneel + live data per optimizer                                 | 15 min    |
-| info        | weer, alerts, milieuvoordelen, communicatie                                  | 30 min    |
+| Coordinator | Endpoints                                                                    | Standaard | Venster |
+|-------------|------------------------------------------------------------------------------|-----------|---------|
+| static      | discovery (site, apparaten, metrics)                                         | 24 uur    | nee     |
+| live        | power-flow v2, live-power                                                    | 60 s      | ja      |
+| energy      | sitesMeasurements, energie vandaag, omvormers, batterij, curtailment         | 5 min     | ja      |
+| telemetry   | generate-chart voor omvormers (ontdekte metrics)                             | 15 min    | ja      |
+| panels      | energie per paneel + live data per optimizer                                 | 15 min    | ja      |
+| info        | weer, alerts, milieuvoordelen, communicatie                                  | 30 min    | nee     |
+
+*Venster*: met een ingesteld updatevenster (opties) haalt de coordinator daarbuiten niets op en houden de sensoren
+hun laatste waarde. De eerste refresh bij het laden gebeurt altijd.
 """
 
 from __future__ import annotations
@@ -49,6 +52,7 @@ from .const import (
     TELEMETRY_WINDOW,
 )
 from .discovery import SiteModel, async_discover
+from .update_window import UpdateWindow
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -70,6 +74,7 @@ class SolarEdgeCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.client = client
         self.model = model
         self.not_applicable: set[str] = set()
+        self.window: UpdateWindow | None = None  # alleen bij de coordinators met productiedata
 
     @property
     def site_id(self) -> int:
@@ -81,6 +86,8 @@ class SolarEdgeCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         return dt_util.now(ZoneInfo(self.model.timezone)).date()
 
     async def _async_update_data(self) -> dict[str, Any]:
+        if self.window is not None and self.data is not None and not self.window.is_open():
+            return self.data  # buiten het updatevenster: laatste waarden houden
         try:
             return await self._fetch()
         except AuthenticationError as err:
@@ -292,6 +299,7 @@ class SolarEdgeRuntimeData:
     info: InfoCoordinator
     history_lock: asyncio.Lock = field(default_factory=asyncio.Lock)  # één historie-import tegelijk
     history_limits: Any = None  # HistoryLimits, bij de eerste import geladen
+    window: UpdateWindow | None = None
 
     @classmethod
     def create(
@@ -299,7 +307,7 @@ class SolarEdgeRuntimeData:
     ) -> SolarEdgeRuntimeData:
         """Maak alle coordinators; ``panels`` alleen als optimizers ingeschakeld zijn en er zijn."""
         include_optimizers = entry.options.get(CONF_INCLUDE_OPTIMIZERS, True) and bool(model.optimizers)
-        return cls(
+        runtime = cls(
             client=client,
             model=model,
             static=StaticCoordinator(hass, entry, client, model),
@@ -308,9 +316,19 @@ class SolarEdgeRuntimeData:
             telemetry=TelemetryCoordinator(hass, entry, client, model),
             panels=PanelsCoordinator(hass, entry, client, model) if include_optimizers else None,
             info=InfoCoordinator(hass, entry, client, model),
+            window=UpdateWindow(hass, entry.options),
         )
+        if runtime.window is not None and runtime.window.limited:
+            for coordinator in runtime.windowed:
+                coordinator.window = runtime.window
+        return runtime
 
     @property
     def coordinators(self) -> list[SolarEdgeCoordinator]:
         """Alle actieve coordinators."""
         return [c for c in (self.live, self.energy, self.telemetry, self.panels, self.info) if c is not None]
+
+    @property
+    def windowed(self) -> list[SolarEdgeCoordinator]:
+        """De coordinators met productiedata, die het updatevenster volgen."""
+        return [c for c in (self.live, self.energy, self.telemetry, self.panels) if c is not None]

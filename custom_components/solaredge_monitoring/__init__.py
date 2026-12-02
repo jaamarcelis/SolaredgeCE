@@ -3,16 +3,18 @@
 from __future__ import annotations
 
 import asyncio
+from datetime import datetime
 import logging
 
 import aiohttp
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME, Platform
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
+from homeassistant.helpers.event import async_track_time_change
 from homeassistant.helpers.typing import ConfigType
 
 from .api import (
@@ -79,10 +81,31 @@ async def async_setup_entry(hass: HomeAssistant, entry: SolarEdgeConfigEntry) ->
     # Devices eerst registreren (ouders voor kinderen), daarna de entities
     async_register_devices(hass, entry, model, include_optimizers=runtime.panels is not None)
     _remove_import_button(hass, model.site_id)
+    _track_window_opening(hass, entry, runtime)
 
     # Na een wijziging van de opties herlaadt OptionsFlowWithReload de integratie zelf
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
+
+
+def _track_window_opening(hass: HomeAssistant, entry: SolarEdgeConfigEntry, runtime: SolarEdgeRuntimeData) -> None:
+    """Haal direct op zodra het updatevenster opengaat, in plaats van te wachten op de volgende reguliere poll."""
+    window = runtime.window
+    if window is None or not window.limited:
+        return
+    was_open = window.is_open()
+
+    @callback
+    def _check(now: datetime) -> None:
+        nonlocal was_open
+        is_open = window.is_open()
+        if is_open and not was_open:
+            _LOGGER.debug("Updatevenster geopend; productiedata wordt opgehaald")
+            for coordinator in runtime.windowed:
+                entry.async_create_task(hass, coordinator.async_request_refresh())
+        was_open = is_open
+
+    entry.async_on_unload(async_track_time_change(hass, _check, second=0))
 
 
 def _remove_import_button(hass: HomeAssistant, site_id: int) -> None:
