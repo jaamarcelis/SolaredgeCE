@@ -227,7 +227,7 @@ def test_fetch_ranges() -> None:
     now = T + timedelta(days=60)
     existing = Existing(Row(T - timedelta(days=30), None, 0.0), Row(T + timedelta(days=20), None, 0.0))
     ranges = fetch_ranges(T, T + timedelta(days=3), existing, now)
-    assert ranges[0] == (T - timedelta(days=1), T + timedelta(days=3))
+    assert ranges[0] == (T - timedelta(days=1), T + timedelta(days=3) + M5)  # met de meting op het eind
     assert len(ranges) == 3
     # Delta's moeten aaneensluiten: één bereik van vóór prev tot na next
     (contiguous,) = fetch_ranges(T, T + timedelta(days=3), existing, now, contiguous=True)
@@ -616,7 +616,7 @@ async def test_import_without_existing_statistics(hass: HomeAssistant, config_en
     rows = await stats(hass, statistic_id, local_midnight(start_date))
     assert len(rows) == result["hourly_rows"]
     assert_consistent(rows)
-    assert rows[-1]["start"] == end - H
+    assert rows[-1]["start"] == (end - H).timestamp()
     # De recorder zet de som voort vanaf de laatste 5-minutenrij: die sluit aan op de laatste uurrij
     short = await stats(hass, statistic_id, end - H, "5minute")
     assert short
@@ -758,8 +758,10 @@ async def test_day_interval_uses_day_resolution(hass: HomeAssistant, config_entr
     assert means[0]["min"] is None
 
     rows = await stats(hass, lifetime, local_midnight(start_date))
-    sums = [r["sum"] for r in rows[:10]]
-    assert all(b - a == pytest.approx(28800) for a, b in itertools.pairwise(sums))
+    # 1200 Wh per uur; een dag met een zomertijdwissel heeft 23 of 25 uur
+    assert all(
+        b["sum"] - a["sum"] == pytest.approx(1200 * (b["start"] - a["start"]) / 3600) for a, b in itertools.pairwise(rows[:10])
+    )
     # De reeks sluit aan op de bestaande rij: alles daarna schuift mee zonder terugval
     assert all(b["sum"] >= a["sum"] for a, b in itertools.pairwise(rows))
 

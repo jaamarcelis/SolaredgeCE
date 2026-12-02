@@ -568,7 +568,7 @@ def fetch_ranges(
 
     Verre ankerpunten krijgen een eigen klein bereik, behalve bij ``contiguous`` (delta's moeten aaneensluiten).
     """
-    main_start, main_end = start - LOOKBACK, end
+    main_start, main_end = start - LOOKBACK, end + FIVE_MINUTES  # inclusief de meting op het eind van de laatste rij
     extra: list[tuple[datetime, datetime]] = []
     if existing.prev is not None:
         prev_end = existing.prev.start + HOUR
