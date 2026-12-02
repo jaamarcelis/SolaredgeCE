@@ -290,9 +290,6 @@
     "recorder_not_running": {
       "message": "De recorder draait niet."
     },
-    "no_statistics_yet": {
-      "message": "{entity_id} heeft nog geen uurstatistieken. Probeer het opnieuw als de recorder er één heeft geschreven (na ongeveer een uur)."
-    },
     "no_history_data": {
       "message": "SolarEdge gaf geen lifetime-energie voor deze periode."
     },

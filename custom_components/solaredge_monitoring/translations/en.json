@@ -290,9 +290,6 @@
     "recorder_not_running": {
       "message": "The recorder is not running."
     },
-    "no_statistics_yet": {
-      "message": "{entity_id} has no hourly statistics yet. Try again once the recorder has written one (about an hour)."
-    },
     "no_history_data": {
       "message": "SolarEdge returned no lifetime energy for this period."
     },

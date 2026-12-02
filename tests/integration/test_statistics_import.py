@@ -558,9 +558,28 @@ async def test_import_errors(hass: HomeAssistant, config_entry: MockConfigEntry)
         await call(device_id=site, start="2026-02-01", end="2026-01-01")
     assert err.value.translation_key == "invalid_period"
 
-    with pytest.raises(HomeAssistantError) as err:
-        await call(device_id=site, entity_id=[lifetime], start="2026-01-01")
-    assert err.value.translation_key == "no_statistics_yet"
+
+async def test_import_without_existing_statistics(hass: HomeAssistant, config_entry: MockConfigEntry) -> None:
+    """Een nieuwe sensor zonder rijen in de recorder: importeren tot nu, met een 5-minutenrij om op aan te sluiten."""
+    await setup(hass, config_entry, history_session())
+    statistic_id = entity_id(hass, f"{SITE_ID}_site_energy_lifetime")
+    site = device_id(hass, config_entry, f"site_{SITE_ID}")
+    start_date = dt_util.now().date() - timedelta(days=2)
+    end = dt_util.utcnow().replace(minute=0, second=0, microsecond=0)
+
+    response = await import_statistics(hass, device_id=site, entity_id=[statistic_id], start=start_date.isoformat())
+
+    (result,) = response["metrics"]
+    assert result["hourly_rows"] == int((end - local_midnight(start_date)) / H)
+    rows = await stats(hass, statistic_id, local_midnight(start_date))
+    assert len(rows) == result["hourly_rows"]
+    assert_consistent(rows)
+    assert rows[-1]["start"] == end - H
+    # De recorder zet de som voort vanaf de laatste 5-minutenrij: die sluit aan op de laatste uurrij
+    short = await stats(hass, statistic_id, end - H, "5minute")
+    assert short
+    assert short[-1]["sum"] == pytest.approx(rows[-1]["sum"])
+    assert short[-1]["state"] == pytest.approx(rows[-1]["state"])
 
 
 async def test_options_flow_import(hass: HomeAssistant, config_entry: MockConfigEntry) -> None:
