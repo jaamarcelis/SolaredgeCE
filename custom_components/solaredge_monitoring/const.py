@@ -20,8 +20,8 @@ CONF_PANELS_INTERVAL: Final = "panels_interval"  # minuten
 CONF_INFO_INTERVAL: Final = "info_interval"  # minuten
 CONF_INCLUDE_OPTIMIZERS: Final = "include_optimizers"
 CONF_TELEMETRY_METRICS: Final = "telemetry_metrics"  # lijst "categorie.uri"; leeg = alle ontdekte
-CONF_HISTORY_DAYS: Final = "history_days"  # knop Historie importeren: aantal dagen tot en met vandaag
-CONF_HISTORY_INTERVAL: Final = "history_interval"  # knop Historie importeren: interval van de rijen
+CONF_HISTORY_DAYS: Final = "history_days"  # actie zonder begindatum: aantal dagen tot en met vandaag
+CONF_HISTORY_INTERVAL: Final = "history_interval"  # standaardinterval bij importeren via de opties
 
 HISTORY_INTERVAL_FIVE_MINUTES: Final = "five_minutes"
 HISTORY_INTERVAL_HOUR: Final = "hour"

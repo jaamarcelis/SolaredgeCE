@@ -61,12 +61,12 @@
           "info_interval": "Weather and alerts interval",
           "include_optimizers": "Create a device per optimizer (panel)",
           "telemetry_metrics": "Inverter metrics to retrieve (empty = all)",
-          "history_days": "History import button: number of days",
-          "history_interval": "History import button: interval"
+          "history_days": "History import: number of days",
+          "history_interval": "History import: interval"
         },
         "data_description": {
           "telemetry_metrics": "Discovered automatically from the SolarEdge API for your inverter type.",
-          "history_days": "The button imports this many days up to and including today.",
+          "history_days": "Without a start date the action imports this many days up to and including today.",
           "history_interval": "5 minutes also writes short-term statistics; Home Assistant keeps those for the recorder's keep_days (default 10 days)."
         }
       },
@@ -278,11 +278,6 @@
       },
       "alerts": {
         "name": "Alerts"
-      }
-    },
-    "button": {
-      "import_energy_history": {
-        "name": "Import history"
       }
     }
   },

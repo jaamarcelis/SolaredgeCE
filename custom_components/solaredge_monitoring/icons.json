@@ -99,11 +99,6 @@
       "power_limited": {
         "default": "mdi:speedometer-slow"
       }
-    },
-    "button": {
-      "import_energy_history": {
-        "default": "mdi:database-import"
-      }
     }
   },
   "services": {

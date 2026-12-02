@@ -61,12 +61,12 @@
           "info_interval": "Interval weer en alerts",
           "include_optimizers": "Per optimizer (paneel) een apparaat aanmaken",
           "telemetry_metrics": "Op te halen omvormermetrics (leeg = alle)",
-          "history_days": "Knop historie importeren: aantal dagen",
-          "history_interval": "Knop historie importeren: interval"
+          "history_days": "Historie importeren: aantal dagen",
+          "history_interval": "Historie importeren: interval"
         },
         "data_description": {
           "telemetry_metrics": "Automatisch ontdekt via de SolarEdge-API voor jouw omvormertype.",
-          "history_days": "De knop importeert zoveel dagen tot en met vandaag.",
+          "history_days": "Zonder begindatum importeert de actie zoveel dagen tot en met vandaag.",
           "history_interval": "5 minuten schrijft ook kortetermijnstatistieken; Home Assistant bewaart die zo lang als keep_days van de recorder (standaard 10 dagen)."
         }
       },
@@ -278,11 +278,6 @@
       },
       "alerts": {
         "name": "Alerts"
-      }
-    },
-    "button": {
-      "import_energy_history": {
-        "name": "Historie importeren"
       }
     }
   },

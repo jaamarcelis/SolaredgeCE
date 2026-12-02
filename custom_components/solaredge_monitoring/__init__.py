@@ -11,6 +11,7 @@ from homeassistant.const import CONF_PASSWORD, CONF_USERNAME, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 from homeassistant.helpers.typing import ConfigType
 
@@ -30,7 +31,7 @@ from .services import async_setup_services
 
 _LOGGER = logging.getLogger(__name__)
 
-PLATFORMS: list[Platform] = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.BUTTON, Platform.WEATHER]
+PLATFORMS: list[Platform] = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.WEATHER]
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
@@ -77,10 +78,18 @@ async def async_setup_entry(hass: HomeAssistant, entry: SolarEdgeConfigEntry) ->
 
     # Devices eerst registreren (ouders voor kinderen), daarna de entities
     async_register_devices(hass, entry, model, include_optimizers=runtime.panels is not None)
+    _remove_import_button(hass, model.site_id)
 
     # Na een wijziging van de opties herlaadt OptionsFlowWithReload de integratie zelf
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
+
+
+def _remove_import_button(hass: HomeAssistant, site_id: int) -> None:
+    """Ruim de vervallen knop *Historie importeren* op uit eerdere versies (importeren gaat via actie en opties)."""
+    registry = er.async_get(hass)
+    if entity_id := registry.async_get_entity_id(Platform.BUTTON, DOMAIN, f"{site_id}_site_import_energy_history"):
+        registry.async_remove(entity_id)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: SolarEdgeConfigEntry) -> bool:

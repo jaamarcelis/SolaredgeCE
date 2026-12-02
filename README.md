@@ -61,8 +61,6 @@ data:
   interval: max         # max, five_minutes, hour (standaard) of day
 ```
 
-**Knop *Historie importeren*** op het site-device: importeert *Energie totaal* over de laatste *N* dagen tot en met vandaag. Aantal dagen en interval stel je in bij de instellingen (standaard 14 dagen, 1 uur).
-
 Welke sensoren historie hebben (bron: `generate-chart`, per 5 minuten):
 
 | Device | Sensoren |
@@ -87,14 +85,14 @@ Hoe het werkt:
 - **Tellers en energie per dag**: de dagproductie komt uit de delta-metric van SolarEdge (een dagwaarde van een teller is een daggemiddelde en dus onbruikbaar). Op dagen waar al uurstatistieken zijn, of waar de reeks aansluit op bestaande statistieken, wordt per 5 minuten opgehaald, zodat die uren kloppen.
 - **Tellers en energie**: de som sluit aan op de statistiek vóór de periode. Bestaande statistieken binnen de periode worden met dezelfde reeks herschreven en alles erna schuift mee, zodat er geen sprong ontstaat. *Energie vandaag* begint elke dag weer op 0; de som loopt door.
 - Dezelfde import nog een keer doen verandert niets. Je kunt later ook een andere periode of een fijner interval importeren.
-- Energie eindigt uiterlijk bij de laatste uurstatistiek: vanaf daar telt de recorder zelf verder. Zo'n sensor moet dus al minstens één uurstatistiek hebben; wacht na het toevoegen van de integratie ongeveer een uur.
+- Energie eindigt uiterlijk bij de laatste uurstatistiek: vanaf daar telt de recorder zelf verder. Heeft een sensor nog geen statistieken (net toegevoegd), dan loopt de import tot nu en zet de recorder de som daarna voort.
 
 ### Opties
 **Instellingen → SolarEdge Monitoring → Configureren:**
 - pollintervallen per soort data (live 60 s, energie 5 min, telemetrie en panelen 15 min, weer en alerts 30 min)
 - devices per optimizer aan/uit
 - welke omvormermetrics opgehaald worden (de lijst wordt automatisch gevuld vanuit de API)
-- aantal dagen en interval voor de knop **Historie importeren** (standaard 14 dagen, 1 uur)
+- aantal dagen (actie zonder begindatum) en standaardinterval voor het importeren van historie (standaard 14 dagen, 1 uur)
 
 ## Ontwikkeling
 
@@ -104,7 +102,7 @@ custom_components/solaredge_monitoring/
   discovery.py    bouwt het SiteModel (apparaten + metrics) uit de API
   metrics.py      metric-metadata → device_class / eenheid / state_class
   coordinator.py  6 coordinators met eigen intervallen
-  sensor.py  binary_sensor.py  button.py  weather.py  config_flow.py  diagnostics.py
+  sensor.py  binary_sensor.py  weather.py  config_flow.py  diagnostics.py
   statistics_import.py  historie importeren in de recorderstatistieken; services.py registreert de actie
 tests/api          API-client (draait ook op Windows)
 tests/integration  HA-integratietests (pytest-homeassistant-custom-component)

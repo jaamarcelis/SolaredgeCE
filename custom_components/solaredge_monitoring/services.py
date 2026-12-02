@@ -1,4 +1,4 @@
-"""Actie ``solaredge_monitoring.import_statistics`` en de gedeelde import-routine (ook voor de knop en de opties)."""
+"""Actie ``solaredge_monitoring.import_statistics`` en de gedeelde import-routine (ook voor de opties)."""
 
 from __future__ import annotations
 
@@ -7,7 +7,6 @@ import logging
 from typing import TYPE_CHECKING
 
 import aiohttp
-from homeassistant.components import persistent_notification
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import ATTR_DEVICE_ID, ATTR_ENTITY_ID
 from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
@@ -20,7 +19,6 @@ import voluptuous as vol
 from .api import SolarEdgeError
 from .const import (
     CONF_HISTORY_DAYS,
-    CONF_HISTORY_INTERVAL,
     DEFAULT_HISTORY_DAYS,
     DOMAIN,
     HISTORY_INTERVAL_HOUR,
@@ -59,7 +57,6 @@ SCHEMA = vol.Schema(
 
 _NOTIFY = {
     "nl": {
-        "title": "SolarEdge: historie geïmporteerd",
         "line": "- {name}: {hourly} uurrijen, {short_term} 5-minutenrijen{first}",
         "first": ", vanaf {date}",
         "done": "Van {start} tot {end}:\n{lines}",
@@ -69,10 +66,8 @@ _NOTIFY = {
         "downsampled": "- {metric}: per request hoogstens {days} dagen per 5 minuten (anders dagwaarden)",
         "no_day_source": "- {metric}: geen dagwaarden; alleen wat per 5 minuten kan",
         "message": "- {metric} ({granularity}): {message}",
-        "failed_title": "SolarEdge: historie importeren mislukt",
     },
     "en": {
-        "title": "SolarEdge: history imported",
         "line": "- {name}: {hourly} hourly rows, {short_term} 5-minute rows{first}",
         "first": ", from {date}",
         "done": "From {start} to {end}:\n{lines}",
@@ -82,7 +77,6 @@ _NOTIFY = {
         "downsampled": "- {metric}: at most {days} days per request at 5 minutes (otherwise daily values)",
         "no_day_source": "- {metric}: no daily values; only what is available per 5 minutes",
         "message": "- {metric} ({granularity}): {message}",
-        "failed_title": "SolarEdge: history import failed",
     },
 }
 
@@ -148,13 +142,6 @@ async def async_run_import(
             await limits.async_save()
 
 
-def button_period(entry: SolarEdgeConfigEntry) -> tuple[date, date, Interval]:
-    """Periode en interval van de knop uit de opties: ``history_days`` dagen tot en met vandaag."""
-    days = int(entry.options.get(CONF_HISTORY_DAYS, DEFAULT_HISTORY_DAYS))
-    today = dt_util.now().date()
-    return today - timedelta(days=days), today, entry.options.get(CONF_HISTORY_INTERVAL, HISTORY_INTERVAL_HOUR)
-
-
 def summary(hass: HomeAssistant, result: ImportResult) -> str:
     """Leesbare samenvatting voor een melding of de opties-flow."""
     texts = _NOTIFY.get(hass.config.language.split("-", 1)[0].lower(), _NOTIFY["en"])
@@ -191,16 +178,6 @@ def _note_text(texts: dict[str, str], note: dict) -> str:
         return template.format(**values)
     except KeyError:
         return texts["message"].format(**{**values, "message": note.get("message", note["code"])})
-
-
-def notify_result(hass: HomeAssistant, entry: SolarEdgeConfigEntry, result: ImportResult | None, error: str | None) -> None:
-    """Persistente melding na een import via de knop."""
-    texts = _NOTIFY.get(hass.config.language.split("-", 1)[0].lower(), _NOTIFY["en"])
-    notification_id = f"{DOMAIN}_history_{entry.entry_id}"
-    if error is not None or result is None:
-        persistent_notification.async_create(hass, error or "", texts["failed_title"], notification_id)
-        return
-    persistent_notification.async_create(hass, summary(hass, result), texts["title"], notification_id)
 
 
 def async_setup_services(hass: HomeAssistant) -> None:

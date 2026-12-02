@@ -15,6 +15,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -637,32 +638,15 @@ async def test_options_flow_rejects_invalid_period(hass: HomeAssistant, config_e
     assert result["errors"] == {"end": "invalid_period"}
 
 
-async def test_button_uses_options(hass: HomeAssistant, config_entry: MockConfigEntry) -> None:
-    entry = MockConfigEntry(
-        domain=DOMAIN,
-        title=config_entry.title,
-        unique_id=config_entry.unique_id,
-        data=dict(config_entry.data),
-        options={"history_days": 2, "history_interval": "day"},
-    )
-    await setup(hass, entry, history_session())
-    statistic_id = entity_id(hass, f"{SITE_ID}_site_energy_lifetime")
-    t0 = dt_util.utcnow().replace(minute=0, second=0, microsecond=0) - 3 * H
-    await existing_rows(hass, statistic_id, t0, 2)
+async def test_old_import_button_is_removed(hass: HomeAssistant, config_entry: MockConfigEntry) -> None:
+    """De knop *Historie importeren* van eerdere versies verdwijnt uit het entity-register."""
+    registry = er.async_get(hass)
+    unique_id = f"{SITE_ID}_site_import_energy_history"
+    registry.async_get_or_create("button", DOMAIN, unique_id)
 
-    button = entity_id(hass, f"{SITE_ID}_site_import_energy_history", "button")
-    with patch("custom_components.solaredge_monitoring.services.persistent_notification.async_create") as notify:
-        await hass.services.async_call("button", "press", {"entity_id": button}, blocking=True)
-        await hass.async_block_till_done(wait_background_tasks=True)
-    await async_wait_recording_done(hass)
+    await setup(hass, config_entry, history_session())
 
-    notify.assert_called_once()
-    assert "history imported" in notify.call_args.args[2]
-    today = dt_util.now().date()
-    rows = await stats(hass, statistic_id, local_midnight(today - timedelta(days=2)))
-    # Dag-interval: de eerste rij is het laatste uur van eergisteren
-    assert rows[0]["start"] == (local_midnight(today - timedelta(days=1)) - H).timestamp()
-    assert_consistent(rows)
+    assert registry.async_get_entity_id("button", DOMAIN, unique_id) is None
 
 
 def test_day_segments(hass: HomeAssistant) -> None:

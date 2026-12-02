@@ -17,5 +17,5 @@
     "custom_components.solaredge_monitoring"
   ],
   "requirements": [],
-  "version": "0.1.2"
+  "version": "0.1.3"
 }

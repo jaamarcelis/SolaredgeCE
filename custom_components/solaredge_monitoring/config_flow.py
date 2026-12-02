@@ -243,7 +243,7 @@ class SolarEdgeMonitoringConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class SolarEdgeOptionsFlow(OptionsFlowWithReload):
-    """Instellingen (pollintervallen, optimizer-devices, telemetriemetrics, knop) en statistieken importeren."""
+    """Instellingen (pollintervallen, optimizer-devices, telemetriemetrics, historie) en statistieken importeren."""
 
     _device_id: str
     _task: asyncio.Task[ImportResult]
