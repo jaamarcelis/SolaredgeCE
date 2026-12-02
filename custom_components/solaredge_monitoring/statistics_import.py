@@ -21,6 +21,8 @@ worden uit foutmeldingen geleerd en de blokken passen zich daaraan aan.
 
 Bij sommen sluit de reeks aan op de bestaande rij vóór de periode, worden bestaande rijen binnen de periode met
 dezelfde reeks herschreven en schuiven alle rijen erna mee. Dezelfde import nog een keer doen verandert dus niets.
+Met ``overwrite=False`` blijven bestaande rijen staan en worden alleen ontbrekende toegevoegd; hun som sluit aan op
+de dichtstbijzijnde bestaande rij (zo vult een gat door bijv. een uitval van Home Assistant zich passend op).
 De periode eindigt uiterlijk bij de laatste uurrij van de recorder: daar telt de recorder zelf verder. Heeft een sensor
 nog geen rijen (eerste keer laden), dan loopt de import tot nu en wordt er ook een 5-minutenrij geschreven, omdat de
 recorder de som vanaf de laatste 5-minutenrij voortzet.
@@ -144,8 +146,8 @@ class Existing:
 
     prev: Row | None  # laatste uurrij vóór de periode
     next: Row | None  # eerste rij vanaf het eind van de periode (uurrij, of 5-minutenrij zonder uurrijen)
-    hourly: list[datetime] = field(default_factory=list)  # bestaande uurrijen binnen de periode
-    short_term: list[datetime] = field(default_factory=list)  # bestaande 5-minutenrijen tot ``next``
+    hourly: list[Row] = field(default_factory=list)  # bestaande uurrijen binnen de periode
+    short_term: list[Row] = field(default_factory=list)  # bestaande 5-minutenrijen tot ``next``
     next_period: timedelta = HOUR  # lengte van de rij ``next``
 
     @property
@@ -408,6 +410,9 @@ def build_import(
     state_of: Callable[[datetime, float], float] | None = None,
     fine_from: datetime | None = None,
     short_from: datetime | None = None,
+    *,
+    overwrite: bool = True,
+    extra_short: tuple[datetime, ...] = (),
 ) -> ImportPlan:
     """Sommenrijen voor ``[start, end)`` en de verschuiving van de rijen erna.
 
@@ -417,6 +422,10 @@ def build_import(
       begint de som op 0 bij de eerste meting.
     - Stand: ``state_of(eind, L)`` of anders ``L(t) + offset``; de offset laat de stand aansluiten op de sensor.
     - Bestaande rijen binnen de periode worden met dezelfde reeks herschreven; rijen vanaf ``next`` verschoven.
+    - Zonder ``overwrite`` alleen rijen waar er nog geen is; hun som sluit aan op de dichtstbijzijnde bestaande rij
+      ervóór (of anders erna) en er wordt niets verschoven.
+
+    ``extra_short`` zijn extra 5-minutenrijen, bijv. om de recorder op aan te laten sluiten.
     """
     if not series or start >= end:
         return ImportPlan([], [])
@@ -448,6 +457,23 @@ def build_import(
         anchor_l = start_l if start_l is not None else next((v for t, v in series if t >= start), series[-1][1])
         anchor_sum = prev.sum if prev is not None else 0.0
 
+    # Zonder overwrite: de som van elke nieuwe rij sluit aan op de dichtstbijzijnde bestaande rij (eind, som)
+    anchors: list[tuple[datetime, float]] = []
+    if not overwrite:
+        anchors = sorted(
+            [(r.start + HOUR, r.sum) for r in (*existing.hourly, *([prev] if prev else []))]
+            + [(r.start + FIVE_MINUTES, r.sum) for r in existing.short_term]
+            + ([(nxt.start + existing.next_period, nxt.sum)] if nxt else [])
+        )
+    anchor_ends = [t for t, _ in anchors]
+
+    def sum_of(row_end: datetime, value: float) -> float:
+        index = bisect.bisect_right(anchor_ends, row_end)
+        for a_end, a_sum in [*anchors[max(index - 1, 0) : index], *anchors[index : index + 1]]:
+            if (a_l := lifetime(a_end)) is not None:
+                return a_sum + value - a_l
+        return anchor_sum + value - anchor_l
+
     def row(row_start: datetime, length: timedelta) -> StatisticData | None:
         row_end = row_start + length
         if row_end <= first_time or row_start >= last_time:
@@ -456,18 +482,25 @@ def build_import(
         if value is None:
             return None
         state = state_of(row_end, value) if state_of is not None else value + offset
-        return StatisticData(start=row_start, state=round(state, 6), sum=round(anchor_sum + value - anchor_l, 6))
+        return StatisticData(start=row_start, state=round(state, 6), sum=round(sum_of(row_end, value), 6))
 
     own_hourly, own_short = interval_starts(start, end, interval, fine_from, short_from)
-    hourly_starts = sorted(set(own_hourly) | {t for t in existing.hourly if start <= t < end})
+    own_short = [*own_short, *extra_short]
     short_limit = nxt.start if nxt else end
-    short_starts = sorted(set(own_short) | {t for t in existing.short_term if start <= t < short_limit})
+    if overwrite:
+        hourly_starts = sorted(set(own_hourly) | {r.start for r in existing.hourly if start <= r.start < end})
+        short_starts = sorted(set(own_short) | {r.start for r in existing.short_term if start <= r.start < short_limit})
+    else:
+        taken_hourly = {r.start for r in existing.hourly}
+        taken_short = {r.start for r in existing.short_term}
+        hourly_starts = sorted({t for t in own_hourly if t not in taken_hourly})
+        short_starts = sorted({t for t in own_short if t not in taken_short and t < short_limit})
 
     hourly = [r for t in hourly_starts if (r := row(t, HOUR))]
     short_term = [r for t in short_starts if (r := row(t, FIVE_MINUTES))]
 
     adjustment = 0.0
-    if nxt is not None and next_l is not None and (hourly or short_term):
+    if overwrite and nxt is not None and next_l is not None and (hourly or short_term):
         adjustment = round(anchor_sum + next_l - anchor_l - nxt.sum, 6)
     return ImportPlan(hourly, short_term, adjustment, nxt.start if nxt and adjustment else None)
 
@@ -773,10 +806,34 @@ def load_existing(hass: HomeAssistant, statistic_id: str, start: datetime, end: 
     last_start = after[-1].start if after else prev.start  # type: ignore[union-attr]
     end = min(end, last_start)
     nxt = next((r for r in after if r.start >= end), None)
-    hourly = [r.start for r in after if r.start < end]
+    hourly = [r for r in after if r.start < end]
     short_until = nxt.start if nxt else end
-    short_term = [r.start for r in _rows(hass, statistic_id, start, short_until, "5minute")] if start < short_until else []
+    short_term = _rows(hass, statistic_id, start, short_until, "5minute") if start < short_until else []
     return Existing(prev, nxt, hourly, short_term), last_start
+
+
+def existing_starts(
+    hass: HomeAssistant, statistic_id: str, start: datetime, end: datetime
+) -> tuple[set[datetime], set[datetime]]:
+    """Begintijden van de bestaande (uur-, 5-minuten)rijen binnen ``[start, end)``, in de executor."""
+
+    def starts(period: Literal["hour", "5minute"]) -> set[datetime]:
+        stats = statistics_during_period(hass, start, end, {statistic_id}, period, None, {"mean", "sum"})
+        return {dt_util.utc_from_timestamp(r["start"]) for r in stats.get(statistic_id) or []}
+
+    return starts("hour"), starts("5minute")
+
+
+def _only_missing(hass: HomeAssistant, statistic_id: str, start: datetime, end: datetime, plan: ImportPlan) -> ImportPlan:
+    """Alleen de gemiddeldenrijen waar nog niets staat; een daggemiddelde alleen op een dag zonder enige uurrij."""
+    taken_hourly, taken_short = existing_starts(hass, statistic_id, start, end + DAY)
+    taken_days = {dt_util.as_local(t).date() for t in taken_hourly}
+    hourly = [
+        r
+        for r in plan.hourly
+        if r["start"] not in taken_hourly and ("min" in r or dt_util.as_local(r["start"]).date() not in taken_days)
+    ]
+    return ImportPlan(hourly, [r for r in plan.short_term if r["start"] not in taken_short])
 
 
 def _seed_slot(moment: datetime) -> datetime:
@@ -859,8 +916,10 @@ async def async_import_metric(
     end: datetime,
     interval: Interval,
     limits: HistoryLimits | None = None,
+    *,
+    overwrite: bool = True,
 ) -> MetricResult:
-    """Importeer één sensor over ``[start, end)`` (UTC, hele uren)."""
+    """Importeer één sensor over ``[start, end)`` (UTC, hele uren); zonder ``overwrite`` alleen ontbrekende rijen."""
     limits = limits or HistoryLimits(None, None)
     metadata, convert = await _metadata(hass, metric)
     now = dt_util.utcnow()
@@ -909,6 +968,8 @@ async def async_import_metric(
             charts = await fetch([(start, end)], metric.metric, granularity) if start < end else []
             series = [(t, convert(v)) for t, v in metric_series(charts, fine_uri)]
             plan = build_gauge_import(series, start, end, interval, mean_only=day_resolution)
+        if not overwrite:
+            plan = await recorder.async_add_executor_job(_only_missing, hass, metric.entity_id, start, end, plan)
         adjustment: float | None = None
     else:
         existing, limit = await recorder.async_add_executor_job(load_existing, hass, metric.entity_id, start, end)
@@ -919,7 +980,7 @@ async def async_import_metric(
         if interval in (HISTORY_INTERVAL_DAY, HISTORY_INTERVAL_MAX) and metric.delta_metric is not None:
             ((fetch_start, fetch_end),) = fetch_ranges(start, end, existing, now, contiguous=True)
             # Per 5 minuten: bij max alles wat kan, en altijd dagen met bestaande uurrijen of een ankerpunt midden op de dag
-            fine_moments = [*existing.hourly]
+            fine_moments = [r.start for r in existing.hourly]
             for row, period in ((existing.prev, HOUR), (existing.next, existing.next_period)):
                 if row is not None and row.start + period != local_midnight(dt_util.as_local(row.start + period).date()):
                     fine_moments.append(row.start)
@@ -945,11 +1006,14 @@ async def async_import_metric(
             charts = await fetch(ranges, metric.metric, "FIVE_MINUTES")
             raw = metric_series(charts, fine_uri, delta=delta)
         series = [(t, convert(v)) for t, v in raw]
-        if existing.empty and series:
+        seed: tuple[datetime, ...] = ()
+        if existing.empty and series and (slot := _seed_slot(min(series[-1][0], end))) >= start:
             # De recorder zet de som voort vanaf de laatste 5-minutenrij; zonder die rij begint hij weer op 0
-            existing.short_term.append(_seed_slot(min(series[-1][0], end)))
+            seed = (slot,)
         state_of = daily_total(series) if delta and series else None
-        plan = build_import(series, start, end, interval, existing, state_of, boundary, short_from)
+        plan = build_import(
+            series, start, end, interval, existing, state_of, boundary, short_from, overwrite=overwrite, extra_short=seed
+        )
         adjustment = plan.sum_adjustment
 
     if plan.hourly:
@@ -985,10 +1049,13 @@ async def async_import_history(
     end_date: date,
     interval: Interval = HISTORY_INTERVAL_HOUR,
     limits: HistoryLimits | None = None,
+    *,
+    overwrite: bool = True,
 ) -> ImportResult:
     """Importeer ``metrics`` van ``start_date`` t/m ``end_date`` (lokale dagen) met ``interval``.
 
-    Zonder ``start_date`` begint de import bij de eerste productiedag van de installatie.
+    Zonder ``start_date`` begint de import bij de eerste productiedag van de installatie. Zonder ``overwrite`` worden
+    alleen ontbrekende rijen toegevoegd.
     """
     if "recorder" not in hass.config.components:
         raise HistoryImportError("recorder_not_running")
@@ -1002,5 +1069,8 @@ async def async_import_history(
 
     start, end = local_period(start_date, end_date)
     end = min(end, dt_util.utcnow().replace(minute=0, second=0, microsecond=0))
-    results = [await async_import_metric(hass, client, model, metric, start, end, interval, limits) for metric in metrics]
+    results = [
+        await async_import_metric(hass, client, model, metric, start, end, interval, limits, overwrite=overwrite)
+        for metric in metrics
+    ]
     return ImportResult(interval, start, max(start, end), results)

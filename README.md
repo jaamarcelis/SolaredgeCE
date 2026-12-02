@@ -45,7 +45,7 @@ De statistieken van een sensor beginnen pas op het moment dat je de integratie t
 
 **Via de opties** (Instellingen → SolarEdge Monitoring → Configureren → *Statistieken importeren*):
 1. Kies het device (site, omvormer of optimizer). Alleen devices met sensoren waarvan SolarEdge historie heeft staan in de lijst.
-2. Kies de sensoren van dát device, het interval en de periode (van, en tot en met; leeg = vandaag).
+2. Kies de sensoren van dát device, het interval, de periode (van, en tot en met; leeg = vandaag) en wat er met bestaande statistieken gebeurt (overschrijven of alleen ontbrekende toevoegen).
 3. De import draait; daarna zie je per sensor hoeveel rijen er geschreven zijn.
 
 **Via de actie** `solaredge_monitoring.import_statistics` (voor automatiseringen). Laat je `entity_id` weg, dan worden alle sensoren van het device met historie geïmporteerd:
@@ -59,6 +59,7 @@ data:
   start: "2026-08-01"   # optioneel; leeg bij max = eerste productiedag
   end: "2026-11-19"     # optioneel, tot en met; standaard vandaag
   interval: max         # max, five_minutes, hour (standaard) of day
+  mode: missing         # overwrite (standaard) of missing: alleen ontbrekende rijen toevoegen
 ```
 
 Welke sensoren historie hebben (bron: `generate-chart`, per 5 minuten):
@@ -85,6 +86,7 @@ Hoe het werkt:
 - **Tellers en energie per dag**: de dagproductie komt uit de delta-metric van SolarEdge (een dagwaarde van een teller is een daggemiddelde en dus onbruikbaar). Op dagen waar al uurstatistieken zijn, of waar de reeks aansluit op bestaande statistieken, wordt per 5 minuten opgehaald, zodat die uren kloppen.
 - **Tellers en energie**: de som sluit aan op de statistiek vóór de periode. Bestaande statistieken binnen de periode worden met dezelfde reeks herschreven en alles erna schuift mee, zodat er geen sprong ontstaat. *Energie vandaag* begint elke dag weer op 0; de som loopt door.
 - Dezelfde import nog een keer doen verandert niets. Je kunt later ook een andere periode of een fijner interval importeren.
+- **Alleen ontbrekende** (`mode: missing`): bestaande statistieken blijven precies zoals ze zijn; alleen uren (en 5-minuten) zonder statistiek worden toegevoegd. De som van een nieuwe rij sluit aan op de dichtstbijzijnde bestaande rij ervóór (vóór de eerste bestaande rij: erna), en er schuift niets mee. Handig om een gat te vullen, bijvoorbeeld toen Home Assistant uit stond. Bij momentwaarden krijgt een dag met al uurstatistieken geen extra daggemiddelde.
 - Energie eindigt uiterlijk bij de laatste uurstatistiek: vanaf daar telt de recorder zelf verder. Heeft een sensor nog geen statistieken (net toegevoegd), dan loopt de import tot nu en zet de recorder de som daarna voort.
 
 ### Opties

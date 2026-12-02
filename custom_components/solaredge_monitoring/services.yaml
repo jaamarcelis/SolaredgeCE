@@ -33,3 +33,12 @@ import_statistics:
             - five_minutes
             - hour
             - day
+    mode:
+      required: false
+      default: overwrite
+      selector:
+        select:
+          translation_key: mode
+          options:
+            - overwrite
+            - missing

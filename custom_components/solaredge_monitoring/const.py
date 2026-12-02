@@ -33,6 +33,9 @@ HISTORY_INTERVALS: Final = (
     HISTORY_INTERVAL_HOUR,
     HISTORY_INTERVAL_DAY,
 )
+HISTORY_MODE_OVERWRITE: Final = "overwrite"  # bestaande statistieken in de periode herschrijven, latere sommen verschuiven
+HISTORY_MODE_MISSING: Final = "missing"  # alleen ontbrekende rijen toevoegen; bestaande blijven zoals ze zijn
+HISTORY_MODES: Final = (HISTORY_MODE_OVERWRITE, HISTORY_MODE_MISSING)
 DEFAULT_HISTORY_DAYS: Final = 14
 MAX_HISTORY_DAYS: Final = 3650
 

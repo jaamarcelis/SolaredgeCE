@@ -64,6 +64,8 @@ from .const import (
     HISTORY_INTERVAL_HOUR,
     HISTORY_INTERVAL_MAX,
     HISTORY_INTERVALS,
+    HISTORY_MODE_OVERWRITE,
+    HISTORY_MODES,
     MAX_HISTORY_DAYS,
 )
 from .services import async_run_import, summary
@@ -76,6 +78,7 @@ CONF_METRICS = "metrics"
 CONF_INTERVAL = "interval"
 CONF_START = "start"
 CONF_END = "end"
+CONF_MODE = "mode"
 
 CONF_MFA_CODE = "mfa_code"
 
@@ -344,7 +347,15 @@ class SolarEdgeOptionsFlow(OptionsFlowWithReload):
                 errors[CONF_METRICS] = "no_metrics"
             else:
                 self._task = self.hass.async_create_task(
-                    async_run_import(self.hass, self.config_entry, chosen, start, end, user_input[CONF_INTERVAL])
+                    async_run_import(
+                        self.hass,
+                        self.config_entry,
+                        chosen,
+                        start,
+                        end,
+                        user_input[CONF_INTERVAL],
+                        user_input.get(CONF_MODE, HISTORY_MODE_OVERWRITE),
+                    )
                 )
                 return await self.async_step_import_progress()
 
@@ -360,6 +371,9 @@ class SolarEdgeOptionsFlow(OptionsFlowWithReload):
                 ),
                 vol.Optional(CONF_START): DateSelector(),
                 vol.Optional(CONF_END): DateSelector(),
+                vol.Required(CONF_MODE, default=HISTORY_MODE_OVERWRITE): SelectSelector(
+                    SelectSelectorConfig(options=list(HISTORY_MODES), translation_key=CONF_MODE, mode=SelectSelectorMode.LIST)
+                ),
             }
         )
         device = dr.async_get(self.hass).async_get(self._device_id)

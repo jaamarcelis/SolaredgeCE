@@ -84,10 +84,12 @@
           "metrics": "Sensors",
           "interval": "Interval",
           "start": "Start date (empty = automatic)",
-          "end": "End date (empty = today)"
+          "end": "End date (empty = today)",
+          "mode": "Existing statistics"
         },
         "data_description": {
-          "interval": "Maximum: first all 5-minute data SolarEdge provides, then daily values back to the first production day. 5 minutes also writes short-term statistics; Home Assistant keeps those for the recorder's keep_days (default 10 days)."
+          "interval": "Maximum: first all 5-minute data SolarEdge provides, then daily values back to the first production day. 5 minutes also writes short-term statistics; Home Assistant keeps those for the recorder's keep_days (default 10 days).",
+          "mode": "Overwrite: existing statistics in the period are rewritten and later sums are shifted. Only missing: existing statistics stay as they are; only hours without statistics are added."
         }
       }
     },
@@ -343,6 +345,10 @@
         "interval": {
           "name": "Interval",
           "description": "Maximum: per 5 minutes as far back as SolarEdge allows, before that per day back to the first production day. Or a fixed interval: 5 minutes (also short-term statistics), 1 hour, 1 day."
+        },
+        "mode": {
+          "name": "Existing statistics",
+          "description": "Overwrite (default): existing statistics in the period are rewritten and later sums are shifted. Only missing: existing statistics stay as they are; only hours without statistics are added, connecting to the nearest existing statistic."
         }
       }
     }
@@ -362,6 +368,12 @@
         "five_minutes": "5 minutes",
         "hour": "1 hour",
         "day": "1 day"
+      }
+    },
+    "mode": {
+      "options": {
+        "overwrite": "Overwrite",
+        "missing": "Only add missing"
       }
     }
   }

@@ -84,10 +84,12 @@
           "metrics": "Sensoren",
           "interval": "Interval",
           "start": "Van (leeg = automatisch)",
-          "end": "Tot en met (leeg = vandaag)"
+          "end": "Tot en met (leeg = vandaag)",
+          "mode": "Bestaande statistieken"
         },
         "data_description": {
-          "interval": "Maximaal: eerst alle 5-minutendata die SolarEdge levert, daarvóór dagwaarden tot de eerste productiedag. 5 minuten schrijft ook kortetermijnstatistieken; Home Assistant bewaart die zo lang als keep_days van de recorder (standaard 10 dagen)."
+          "interval": "Maximaal: eerst alle 5-minutendata die SolarEdge levert, daarvóór dagwaarden tot de eerste productiedag. 5 minuten schrijft ook kortetermijnstatistieken; Home Assistant bewaart die zo lang als keep_days van de recorder (standaard 10 dagen).",
+          "mode": "Overschrijven: bestaande statistieken in de periode worden herschreven en latere sommen schuiven mee. Alleen ontbrekende: bestaande statistieken blijven staan; alleen uren zonder statistiek worden toegevoegd."
         }
       }
     },
@@ -343,6 +345,10 @@
         "interval": {
           "name": "Interval",
           "description": "Maximaal: per 5 minuten zo ver terug als SolarEdge toestaat, daarvóór per dag tot de eerste productiedag. Of een vast interval: 5 minuten (ook kortetermijnstatistieken), 1 uur, 1 dag."
+        },
+        "mode": {
+          "name": "Bestaande statistieken",
+          "description": "Overschrijven (standaard): bestaande statistieken in de periode worden herschreven en latere sommen schuiven mee. Alleen ontbrekende: bestaande statistieken blijven staan; alleen uren zonder statistiek worden toegevoegd, aansluitend op de dichtstbijzijnde bestaande statistiek."
         }
       }
     }
@@ -362,6 +368,12 @@
         "five_minutes": "5 minuten",
         "hour": "1 uur",
         "day": "1 dag"
+      }
+    },
+    "mode": {
+      "options": {
+        "overwrite": "Overschrijven",
+        "missing": "Alleen ontbrekende toevoegen"
       }
     }
   }

@@ -24,6 +24,8 @@ from .const import (
     HISTORY_INTERVAL_HOUR,
     HISTORY_INTERVAL_MAX,
     HISTORY_INTERVALS,
+    HISTORY_MODE_OVERWRITE,
+    HISTORY_MODES,
 )
 from .history_limits import HistoryLimits
 from .statistics_import import (
@@ -44,6 +46,7 @@ SERVICE_IMPORT_STATISTICS = "import_statistics"
 ATTR_START = "start"
 ATTR_END = "end"
 ATTR_INTERVAL = "interval"
+ATTR_MODE = "mode"
 
 SCHEMA = vol.Schema(
     {
@@ -52,6 +55,7 @@ SCHEMA = vol.Schema(
         vol.Optional(ATTR_START): cv.date,  # leeg: bij max de eerste productiedag, anders history_days terug
         vol.Optional(ATTR_END): cv.date,  # standaard vandaag
         vol.Optional(ATTR_INTERVAL, default=HISTORY_INTERVAL_HOUR): vol.In(HISTORY_INTERVALS),
+        vol.Optional(ATTR_MODE, default=HISTORY_MODE_OVERWRITE): vol.In(HISTORY_MODES),
     }
 )
 
@@ -120,6 +124,7 @@ async def async_run_import(
     start: date | None,
     end: date,
     interval: Interval,
+    mode: str = HISTORY_MODE_OVERWRITE,
 ) -> ImportResult:
     """Import met een lock per config entry; API-fouten worden vertaalbare fouten. Geleerde limieten worden bewaard."""
     runtime = entry.runtime_data
@@ -133,7 +138,17 @@ async def async_run_import(
         if start is None and interval != HISTORY_INTERVAL_MAX:
             start = end - timedelta(days=int(entry.options.get(CONF_HISTORY_DAYS, DEFAULT_HISTORY_DAYS)))
         try:
-            return await async_import_history(hass, runtime.client, runtime.model, metrics, start, end, interval, limits)
+            return await async_import_history(
+                hass,
+                runtime.client,
+                runtime.model,
+                metrics,
+                start,
+                end,
+                interval,
+                limits,
+                overwrite=mode == HISTORY_MODE_OVERWRITE,
+            )
         except HistoryImportError:
             raise
         except (SolarEdgeError, aiohttp.ClientError, TimeoutError) as err:
@@ -191,7 +206,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
         if start is not None and start > end:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="invalid_period")
         metrics = select_metrics(hass, entry, device_id, call.data.get(ATTR_ENTITY_ID))
-        result = await async_run_import(hass, entry, metrics, start, end, call.data[ATTR_INTERVAL])
+        result = await async_run_import(hass, entry, metrics, start, end, call.data[ATTR_INTERVAL], call.data[ATTR_MODE])
         return result.as_dict() if call.return_response else None
 
     hass.services.async_register(

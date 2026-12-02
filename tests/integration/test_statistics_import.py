@@ -134,12 +134,32 @@ def test_build_import_without_previous_rows() -> None:
 def test_build_import_continues_previous_row_and_rewrites_existing() -> None:
     prev = Row(T, state=101.2 + 86, sum=50.0)  # eind 01:00, L = 101,2
     nxt = Row(T + 4 * H, state=106.0 + 86, sum=10.0)  # som uit een oude reeks
-    existing = Existing(prev, nxt, hourly=[T + 2 * H])
+    existing = Existing(prev, nxt, hourly=[Row(T + 2 * H, None, 0.0)])
     plan = build_import(_series(6), T + H, T + 4 * H, "hour", existing)
 
     assert [r["start"] for r in plan.hourly] == [T + H, T + 2 * H, T + 3 * H]
     assert [r["sum"] for r in plan.hourly] == pytest.approx([51.2, 52.4, 53.6])
     assert plan.sum_adjustment == pytest.approx(54.8 - 10.0)
+
+
+def test_build_import_only_missing_keeps_existing_rows() -> None:
+    prev = Row(T, state=None, sum=50.0)  # eind 01:00, L = 101,2
+    existing_row = Row(T + 2 * H, state=None, sum=70.0)  # eind 03:00, L = 103,6
+    nxt = Row(T + 4 * H, state=None, sum=80.0)
+    existing = Existing(prev, nxt, hourly=[existing_row])
+    plan = build_import(_series(6), T + H, T + 4 * H, "hour", existing, overwrite=False)
+
+    # 02:00 bestaat al; elke nieuwe rij sluit aan op de bestaande rij ervóór, er schuift niets
+    assert [r["start"] for r in plan.hourly] == [T + H, T + 3 * H]
+    assert [r["sum"] for r in plan.hourly] == pytest.approx([51.2, 71.2])
+    assert plan.adjust_from is None
+
+
+def test_build_import_only_missing_before_first_row_connects_backwards() -> None:
+    nxt = Row(T + 4 * H, state=None, sum=10.0)  # eind 05:00, L = 106
+    plan = build_import(_series(6), T, T + 4 * H, "hour", Existing(None, nxt), overwrite=False)
+    assert [r["sum"] for r in plan.hourly] == pytest.approx([5.2, 6.4, 7.6, 8.8])
+    assert plan.adjust_from is None
 
 
 def test_build_import_same_data_twice_changes_nothing() -> None:
@@ -558,6 +578,27 @@ async def test_import_errors(hass: HomeAssistant, config_entry: MockConfigEntry)
     with pytest.raises(ServiceValidationError) as err:
         await call(device_id=site, start="2026-02-01", end="2026-01-01")
     assert err.value.translation_key == "invalid_period"
+
+
+async def test_import_only_missing_keeps_existing(hass: HomeAssistant, config_entry: MockConfigEntry) -> None:
+    await setup(hass, config_entry, history_session())
+    statistic_id = entity_id(hass, f"{SITE_ID}_site_energy_lifetime")
+    site = device_id(hass, config_entry, f"site_{SITE_ID}")
+    t0 = dt_util.utcnow().replace(minute=0, second=0, microsecond=0) - 4 * H
+    await existing_rows(hass, statistic_id, t0, 3)
+    before = await stats(hass, statistic_id, t0)
+
+    start_date = dt_util.now().date() - timedelta(days=1)
+    response = await import_statistics(
+        hass, device_id=site, entity_id=[statistic_id], start=start_date.isoformat(), mode="missing"
+    )
+
+    (result,) = response["metrics"]
+    assert result["hourly_rows"] == int((t0 - local_midnight(start_date)) / H)
+    assert result["sum_adjustment"] == 0
+    assert await stats(hass, statistic_id, t0) == before  # bestaande rijen onveranderd
+    rows = await stats(hass, statistic_id, local_midnight(start_date))
+    assert_consistent(rows)  # de nieuwe rijen sluiten aan op de eerste bestaande
 
 
 async def test_import_without_existing_statistics(hass: HomeAssistant, config_entry: MockConfigEntry) -> None:
