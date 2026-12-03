@@ -18,7 +18,7 @@ Ten opzichte van de officiële integratie `solaredge` (publieke API, max. 300 ca
 3. **Instellingen → Apparaten & diensten → Integratie toevoegen → SolarEdge Monitoring CE**.
 4. Log in met je e-mailadres en wachtwoord. Heb je tweestapsverificatie, dan vraagt HA daarna om de code. Heb je meerdere installaties, dan kies je er één (voeg de integratie per installatie toe).
 
-Handmatig installeren kan ook: kopieer `custom_components/solaredge_monitoring` naar `config/custom_components/`.
+Handmatig installeren kan ook: kopieer `custom_components/solaredge_monitoring_ce` naar `config/custom_components/`.
 
 ### Inloggen en sessie
 - De integratie logt in via AWS Cognito (SRP), net als de website. Je wachtwoord gaat niet over de lijn.
@@ -48,10 +48,10 @@ De statistieken van een sensor beginnen pas op het moment dat je de integratie t
 2. Kies de sensoren van dát device, het interval, de periode (van, en tot en met; leeg = vandaag) en wat er met bestaande statistieken gebeurt (overschrijven of alleen ontbrekende toevoegen).
 3. De import draait; daarna zie je per sensor hoeveel rijen er geschreven zijn.
 
-**Via de actie** `solaredge_monitoring.import_statistics` (voor automatiseringen). Laat je `entity_id` weg, dan worden alle sensoren van het device met historie geïmporteerd:
+**Via de actie** `solaredge_monitoring_ce.import_statistics` (voor automatiseringen). Laat je `entity_id` weg, dan worden alle sensoren van het device met historie geïmporteerd:
 
 ```yaml
-action: solaredge_monitoring.import_statistics
+action: solaredge_monitoring_ce.import_statistics
 data:
   device_id: <id van het device>
   entity_id:            # optioneel; sensoren van dit device
@@ -100,7 +100,7 @@ Hoe het werkt:
 ## Ontwikkeling
 
 ```
-custom_components/solaredge_monitoring/
+custom_components/solaredge_monitoring_ce/
   api/            Python-client (port van de .NET-client): srp, auth, transport, models, client
   discovery.py    bouwt het SiteModel (apparaten + metrics) uit de API
   metrics.py      metric-metadata → device_class / eenheid / state_class
@@ -135,7 +135,7 @@ $env:SOLAREDGE_LIVE_TESTS='1'; $env:SOLAREDGE_USERNAME='jij@example.com'; $env:S
 ```
 
 ### Logo
-Het logo en icoon staan in `custom_components/solaredge_monitoring/brand/`: `icon.png` (256×256), `icon@2x.png` (512×512) en `logo.png` (256 px hoog). Home Assistant 2026.10+ toont die zelf voor custom integrations, dus indienen bij home-assistant/brands is niet nodig. Ontbrekende varianten (`logo@2x.png`, `dark_*.png`) vult HA aan met de bestaande bestanden.
+Het logo en icoon staan in `custom_components/solaredge_monitoring_ce/brand/`: `icon.png` (256×256), `icon@2x.png` (512×512) en `logo.png` (256 px hoog). Home Assistant 2026.10+ toont die zelf voor custom integrations, dus indienen bij home-assistant/brands is niet nodig. Ontbrekende varianten (`logo@2x.png`, `dark_*.png`) vult HA aan met de bestaande bestanden.
 
 ## Licentie
 

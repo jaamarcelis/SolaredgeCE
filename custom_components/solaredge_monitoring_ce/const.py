@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import timedelta
 from typing import Final
 
-DOMAIN: Final = "solaredge_monitoring"
+DOMAIN: Final = "solaredge_monitoring_ce"
 MANUFACTURER: Final = "SolarEdge"
 
 CONF_SITE_ID: Final = "site_id"

@@ -1,5 +1,5 @@
 {
-  "domain": "solaredge_monitoring",
+  "domain": "solaredge_monitoring_ce",
   "name": "SolarEdge Monitoring CE",
   "after_dependencies": [
     "recorder"
@@ -14,7 +14,7 @@
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/jaamarcelis/SolaredgeCE/issues",
   "loggers": [
-    "custom_components.solaredge_monitoring"
+    "custom_components.solaredge_monitoring_ce"
   ],
   "requirements": [],
   "version": "0.1.5"

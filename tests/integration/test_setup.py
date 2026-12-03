@@ -12,7 +12,7 @@ from homeassistant.helpers import entity_registry as er
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.solaredge_monitoring.const import DOMAIN
+from custom_components.solaredge_monitoring_ce.const import DOMAIN
 from tests.fake_session import FakeSession
 from tests.helpers import SITE_ID
 from tests.integration.conftest import build_session, site_responses
@@ -20,7 +20,7 @@ from tests.integration.conftest import build_session, site_responses
 
 async def setup(hass: HomeAssistant, entry: MockConfigEntry, session: FakeSession) -> None:
     entry.add_to_hass(hass)
-    with patch("custom_components.solaredge_monitoring.async_create_clientsession", return_value=session):
+    with patch("custom_components.solaredge_monitoring_ce.async_create_clientsession", return_value=session):
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
 
@@ -177,7 +177,7 @@ async def test_panel_direction_uses_ha_language(
     ],
 )
 def test_panel_direction_text(degrees: float, language: str, expected: str) -> None:
-    from custom_components.solaredge_monitoring.sensor import compass_point, panel_direction  # noqa: PLC0415
+    from custom_components.solaredge_monitoring_ce.sensor import compass_point, panel_direction  # noqa: PLC0415
 
     assert panel_direction(degrees, language) == expected
     assert compass_point(degrees, language) == expected.split("(")[1].rstrip(")")
@@ -227,7 +227,7 @@ async def test_not_applicable_endpoint_is_skipped(hass: HomeAssistant, config_en
 async def test_auth_failure_starts_reauth(hass: HomeAssistant, config_entry: MockConfigEntry) -> None:
     session = build_session(site_responses(), errors={r"cni/ui-api/sites/": (302, None)})
     config_entry.add_to_hass(hass)
-    with patch("custom_components.solaredge_monitoring.async_create_clientsession", return_value=session):
+    with patch("custom_components.solaredge_monitoring_ce.async_create_clientsession", return_value=session):
         await hass.config_entries.async_setup(config_entry.entry_id)
         await hass.async_block_till_done()
     assert config_entry.state is ConfigEntryState.SETUP_ERROR
@@ -237,7 +237,7 @@ async def test_auth_failure_starts_reauth(hass: HomeAssistant, config_entry: Moc
 async def test_api_down_is_retried(hass: HomeAssistant, config_entry: MockConfigEntry) -> None:
     session = build_session(site_responses(), errors={r"cni/ui-api/sites/": (500, {"error": "Internal"})})
     config_entry.add_to_hass(hass)
-    with patch("custom_components.solaredge_monitoring.async_create_clientsession", return_value=session):
+    with patch("custom_components.solaredge_monitoring_ce.async_create_clientsession", return_value=session):
         await hass.config_entries.async_setup(config_entry.entry_id)
         await hass.async_block_till_done()
     assert config_entry.state is ConfigEntryState.SETUP_RETRY
@@ -252,7 +252,7 @@ async def test_unload(hass: HomeAssistant, config_entry: MockConfigEntry, api_se
 async def test_diagnostics_redacts_personal_data(
     hass: HomeAssistant, config_entry: MockConfigEntry, api_session: FakeSession
 ) -> None:
-    from custom_components.solaredge_monitoring.diagnostics import async_get_config_entry_diagnostics  # noqa: PLC0415
+    from custom_components.solaredge_monitoring_ce.diagnostics import async_get_config_entry_diagnostics  # noqa: PLC0415
 
     await setup(hass, config_entry, api_session)
     result = await async_get_config_entry_diagnostics(hass, config_entry)
@@ -267,7 +267,7 @@ async def test_reload_without_deprecated_device_info(
 ) -> None:
     """Herladen (bijv. na het in-/uitschakelen van een entity) mag geen deprecated via_device gebruiken."""
     await setup(hass, config_entry, api_session)
-    with patch("custom_components.solaredge_monitoring.async_create_clientsession", return_value=api_session):
+    with patch("custom_components.solaredge_monitoring_ce.async_create_clientsession", return_value=api_session):
         assert await hass.config_entries.async_reload(config_entry.entry_id)
         await hass.async_block_till_done()
     assert config_entry.state is ConfigEntryState.LOADED

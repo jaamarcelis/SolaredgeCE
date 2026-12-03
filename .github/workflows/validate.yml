@@ -19,7 +19,7 @@ jobs:
       - uses: hacs/action@main
         with:
           category: integration
-          # Het logo zit in custom_components/solaredge_monitoring/brand/ (HA 2026.10+), niet in home-assistant/brands
+          # Het logo zit in custom_components/solaredge_monitoring_ce/brand/ (HA 2026.10+), niet in home-assistant/brands
           ignore: brands
 
   tests:

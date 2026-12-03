@@ -9,7 +9,7 @@ import hmac
 
 import pytest
 
-from custom_components.solaredge_monitoring.api.srp import CognitoSrp, N, cognito_timestamp, pad_hex
+from custom_components.solaredge_monitoring_ce.api.srp import CognitoSrp, N, cognito_timestamp, pad_hex
 
 POOL = "eu-central-1_TestPool"
 SMALL_A = int("1f" * 64, 16)

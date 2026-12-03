@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from custom_components.solaredge_monitoring.api import (
+from custom_components.solaredge_monitoring_ce.api import (
     AuthenticationError,
     AuthTokens,
     CognitoAuthenticator,

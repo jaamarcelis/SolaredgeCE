@@ -5,14 +5,14 @@ import_statistics:
       selector:
         device:
           filter:
-            integration: solaredge_monitoring
+            integration: solaredge_monitoring_ce
     entity_id:
       required: false
       selector:
         entity:
           multiple: true
           filter:
-            integration: solaredge_monitoring
+            integration: solaredge_monitoring_ce
             domain: sensor
     start:
       required: false

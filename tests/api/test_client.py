@@ -6,7 +6,7 @@ from datetime import UTC, date, datetime
 
 import pytest
 
-from custom_components.solaredge_monitoring.api import (
+from custom_components.solaredge_monitoring_ce.api import (
     ApiError,
     AuthenticationError,
     CloudflareError,
@@ -14,8 +14,8 @@ from custom_components.solaredge_monitoring.api import (
     SolarEdgeMonitoringClient,
     measurement_datasource,
 )
-from custom_components.solaredge_monitoring.api.const import MeasurementType
-from custom_components.solaredge_monitoring.api.transport import build_query
+from custom_components.solaredge_monitoring_ce.api.const import MeasurementType
+from custom_components.solaredge_monitoring_ce.api.transport import build_query
 from tests.fake_session import FakeSession
 from tests.helpers import SITE_ID, load_fixture
 

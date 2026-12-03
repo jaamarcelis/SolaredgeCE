@@ -12,7 +12,7 @@ import sys
 import aiohttp
 
 sys.path.insert(0, "/config")
-from custom_components.solaredge_monitoring.api import (  # noqa: E402
+from custom_components.solaredge_monitoring_ce.api import (  # noqa: E402
     ApiError,
     AuthTokens,
     CognitoAuthenticator,
@@ -34,7 +34,7 @@ def spacing(chart) -> str:
 
 async def main() -> None:
     entries = json.load(open("/config/.storage/core.config_entries"))["data"]["entries"]
-    data = next(e for e in entries if e["domain"] == "solaredge_monitoring")["data"]
+    data = next(e for e in entries if e["domain"] == "solaredge_monitoring_ce")["data"]
     site = data["site_id"]
     out: dict = {"downsample": [], "day_age": [], "export_tool": []}
     async with aiohttp.ClientSession(cookie_jar=aiohttp.CookieJar()) as session:

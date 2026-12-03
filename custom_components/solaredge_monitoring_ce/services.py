@@ -1,4 +1,4 @@
-"""Actie ``solaredge_monitoring.import_statistics`` en de gedeelde import-routine (ook voor de opties)."""
+"""Actie ``solaredge_monitoring_ce.import_statistics`` en de gedeelde import-routine (ook voor de opties)."""
 
 from __future__ import annotations
 
