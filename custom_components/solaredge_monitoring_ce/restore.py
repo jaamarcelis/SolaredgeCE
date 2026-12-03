@@ -21,66 +21,57 @@ from .const import DOMAIN, OLD_DOMAIN
 _LOGGER = logging.getLogger(__name__)
 
 
-def _kept(value: Any, *dropped: Any) -> Any:
-    """Waarde uit het verwijderde item, behalve onbekend (oude opslag) of de genoemde waarden."""
-    return None if not isinstance(value, (er.RegistryEntryDisabler, er.RegistryEntryHider)) or value in dropped else value
+def _is_free(hass: HomeAssistant, registry: er.EntityRegistry, entity_id: str) -> bool:
+    return registry.async_get(entity_id) is None and hass.states.async_available(entity_id)
 
 
 @callback
 def async_restore_entities(hass: HomeAssistant, entry: ConfigEntry, site_id: int) -> int:
-    """Maak de verwijderde entities van de oude integratie voor deze site opnieuw aan; geeft het aantal terug."""
+    """Zet de verwijderde entities van de oude integratie voor deze site terug; geeft het aantal terug.
+
+    Home Assistant herstelt een verwijderde entity zelf als ze op hetzelfde platform terugkomt: met dezelfde entity_id,
+    hetzelfde registry-ID en alle instellingen van de gebruiker. Daarna verhuist ze naar dit platform, zoals bij de
+    migratie. Entities waarvan de oude entity_id nog vrij is, gaan eerst, zodat een entity die moet uitwijken nooit de
+    entity_id (en daarmee de historie) van een andere entity van de vorige installatie krijgt.
+    """
     registry = er.async_get(hass)
     prefix = f"{site_id}_"
-    restored = 0
-    for (domain, platform, unique_id), deleted in list(registry.deleted_entities.items()):
-        if platform != OLD_DOMAIN or not unique_id.startswith(prefix):
-            continue
-        # Bestaat hij al onder het nieuwe domein (of als verwijderd item daarvan, dat herstelt HA zelf), dan niets doen
-        if registry.async_get_entity_id(domain, DOMAIN, unique_id) or (domain, DOMAIN, unique_id) in registry.deleted_entities:
-            continue
-        entity = registry.async_get_or_create(
-            domain,
-            DOMAIN,
-            unique_id,
-            config_entry=entry,
-            suggested_object_id=deleted.entity_id.split(".", 1)[1],
-            disabled_by=_kept(deleted.disabled_by, er.RegistryEntryDisabler.CONFIG_ENTRY),
-            hidden_by=_kept(deleted.hidden_by),
-        )
-        if entity.entity_id != deleted.entity_id:
+    candidates = [
+        (domain, unique_id, deleted.entity_id)
+        for (domain, platform, unique_id), deleted in registry.deleted_entities.items()
+        if platform == OLD_DOMAIN
+        and unique_id.startswith(prefix)
+        # Bestaat hij al onder dit domein (of als verwijderd item daarvan, dat herstelt HA zelf), dan niets doen
+        and not registry.async_get_entity_id(domain, DOMAIN, unique_id)
+        and (domain, DOMAIN, unique_id) not in registry.deleted_entities
+    ]
+    candidates.sort(key=lambda c: not _is_free(hass, registry, c[2]))
+    for domain, unique_id, old_entity_id in candidates:
+        entity = registry.async_get_or_create(domain, OLD_DOMAIN, unique_id)
+        registry.async_update_entity_platform(entity.entity_id, DOMAIN, new_config_entry_id=entry.entry_id)
+        if entity.entity_id != old_entity_id:
             _LOGGER.warning(
                 "%s is bezet; de entity van de vorige installatie heet nu %s en begint zonder historie",
-                deleted.entity_id,
+                old_entity_id,
                 entity.entity_id,
             )
-        registry.async_update_entity(
-            entity.entity_id,
-            aliases=list(deleted.aliases),
-            area_id=deleted.area_id,
-            categories=dict(deleted.categories),
-            device_class=deleted.device_class,
-            icon=deleted.icon,
-            labels=set(deleted.labels),
-            name=deleted.name,
-        )
-        if isinstance(deleted.options, dict):
-            for option_domain, options in deleted.options.items():
-                registry.async_update_entity_options(entity.entity_id, option_domain, dict(options))
-        restored += 1
-    if restored:
-        _LOGGER.info("%d entities van de vorige installatie (%s) hersteld", restored, OLD_DOMAIN)
-    return restored
+    if candidates:
+        _LOGGER.info("%d entities van de vorige installatie (%s) hersteld", len(candidates), OLD_DOMAIN)
+    return len(candidates)
 
 
 @callback
 def async_restore_devices(hass: HomeAssistant, entry: ConfigEntry) -> int:
     """Neem de naam, het gebied, de labels en het uitzetten door de gebruiker over van de verwijderde oude devices."""
     registry = dr.async_get(hass)
+    try:
+        # Verouderd in HA en aangekondigd als verwijderd in 2027.9; dan alleen de devicenamen niet herstellen
+        deleted_devices = registry.deleted_devices
+    except AttributeError:
+        _LOGGER.debug("Verwijderde devices niet beschikbaar; namen en gebieden van devices worden niet hersteld")
+        return 0
     deleted_by_value = {
-        value: deleted
-        for deleted in registry.deleted_devices.values()
-        for domain, value in deleted.identifiers
-        if domain == OLD_DOMAIN
+        value: deleted for deleted in deleted_devices.values() for domain, value in deleted.identifiers if domain == OLD_DOMAIN
     }
     changed = 0
     for device in dr.async_entries_for_config_entry(registry, entry.entry_id):
