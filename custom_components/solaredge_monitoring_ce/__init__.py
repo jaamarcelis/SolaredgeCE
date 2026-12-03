@@ -30,6 +30,7 @@ from .coordinator import SolarEdgeRuntimeData
 from .discovery import async_discover
 from .entity import async_register_devices
 from .migration import MigrationError, async_migrate_old_entry
+from .restore import async_restore_devices, async_restore_entities
 from .services import async_setup_services
 
 _LOGGER = logging.getLogger(__name__)
@@ -86,8 +87,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: SolarEdgeConfigEntry) ->
     await asyncio.gather(*(c.async_config_entry_first_refresh() for c in runtime.coordinators))
     entry.runtime_data = runtime
 
+    # Was de oude installatie al verwijderd, dan de entities met hun oude entity_id terugzetten (historie loopt door).
+    # Pas na het ophalen, zodat een mislukte start alles voor de volgende poging laat.
+    restored = async_restore_entities(hass, entry, model.site_id)
+
     # Devices eerst registreren (ouders voor kinderen), daarna de entities
     async_register_devices(hass, entry, model, include_optimizers=runtime.panels is not None)
+    if restored:
+        async_restore_devices(hass, entry)
     _remove_import_button(hass, model.site_id)
     _track_window_opening(hass, entry, runtime)
 
