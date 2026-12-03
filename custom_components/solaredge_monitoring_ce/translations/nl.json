@@ -26,11 +26,11 @@
       },
       "migrate_confirm": {
         "title": "Installatie overzetten",
-        "description": "{site} wordt overgezet naar SolarEdge Monitoring CE. Entities, devices, historie, instellingen en login blijven behouden; de oude installatie wordt uitgeschakeld en daarna verwijderd. Daarna kun je de oude integratie (SolarEdge Monitoring) in HACS verwijderen."
+        "description": "{site} wordt overgezet naar SolarEdge Monitoring CE. Entities, devices, historie, instellingen en login blijven behouden; de oude installatie wordt uitgeschakeld en daarna verwijderd. Verwijder daarna de map custom_components/solaredge_monitoring als die nog bestaat, en herstart Home Assistant."
       },
       "migrate_replace": {
         "title": "Installatie overzetten",
-        "description": "SolarEdge Monitoring CE is al ingesteld voor {site}. Die installatie wordt eerst verwijderd, inclusief de historie van haar eigen sensoren.\n\nDaarna wordt {site} overgezet naar SolarEdge Monitoring CE. Entities, devices, historie, instellingen en login van de oude installatie blijven behouden; de oude installatie wordt uitgeschakeld en daarna verwijderd. Daarna kun je de oude integratie (SolarEdge Monitoring) in HACS verwijderen."
+        "description": "SolarEdge Monitoring CE is al ingesteld voor {site}. Die installatie wordt eerst verwijderd, inclusief de historie van haar eigen sensoren.\n\nDaarna wordt {site} overgezet naar SolarEdge Monitoring CE. Entities, devices, historie, instellingen en login van de oude installatie blijven behouden; de oude installatie wordt uitgeschakeld en daarna verwijderd. Verwijder daarna de map custom_components/solaredge_monitoring als die nog bestaat, en herstart Home Assistant."
       },
       "mfa": {
         "title": "Tweestapsverificatie",
