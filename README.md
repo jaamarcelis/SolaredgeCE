@@ -23,10 +23,10 @@ Handmatig installeren kan ook: kopieer `custom_components/solaredge_monitoring_c
 ### Overstappen van SolarEdge Monitoring
 Deze integratie heette eerder *SolarEdge Monitoring* (domein `solaredge_monitoring`). Gebruik je die versie, dan kun je overstappen zonder iets kwijt te raken:
 
-1. Werk de integratie in HACS bij naar versie 1.0.0 of hoger en herstart Home Assistant. Oud en nieuw zijn in HACS dezelfde repository; verwijder hem dus niet. Zolang 1.0.0 een bètaversie is, zet je bij de repository in HACS eerst *Bètaversies tonen* aan.
-2. **Instellingen → Apparaten & diensten → Integratie toevoegen → SolarEdge Monitoring CE** en kies **Bestaande installatie overzetten**.
-3. Entities en hun entity_id's, devices, historie en statistieken, instellingen en login blijven behouden. De oude installatie wordt uitgeschakeld en daarna verwijderd. Automatiseringen, dashboards en het energiedashboard blijven gewoon werken.
-4. Verwijder daarna de map `custom_components/solaredge_monitoring` als die nog bestaat, en herstart. Verwijder de integratie niet in HACS: dan verdwijnt ook SolarEdge Monitoring CE.
+1. **HACS kan niet rechtstreeks bijwerken**, omdat het domein veranderd is. Verwijder de integratie daarom in HACS (⋮ → *Verwijderen*). HACS verwijdert alleen de code; je installatie, entities en historie blijven in Home Assistant staan. Verwijder de integratie **niet** bij *Instellingen → Apparaten & diensten*.
+2. Installeer de repository opnieuw in HACS, versie 1.0.0 of hoger. Zolang 1.0.0 een bètaversie is, zet je eerst *Bètaversies tonen* aan. Herstart Home Assistant. Tot de volgende stap zijn de oude sensoren *niet beschikbaar*.
+3. **Instellingen → Apparaten & diensten → Integratie toevoegen → SolarEdge Monitoring CE** en kies **Bestaande installatie overzetten**.
+4. Entities en hun entity_id's, devices, historie en statistieken, instellingen en login blijven behouden. De oude installatie wordt uitgeschakeld en daarna verwijderd. Automatiseringen, dashboards en het energiedashboard blijven gewoon werken.
 
 Heb je meerdere sites, dan doe je dit per site. Had je SolarEdge Monitoring CE al toegevoegd naast de oude integratie, dan wordt die installatie eerst verwijderd, inclusief de korte historie van haar sensoren (die met `_2` achter de naam).
 
