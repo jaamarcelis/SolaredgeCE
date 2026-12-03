@@ -180,7 +180,11 @@ class SolarEdgeMonitoringConfigFlow(ConfigFlow, domain=DOMAIN):
         if user_input is not None and (old := old_entries.get(user_input[CONF_OLD_ENTRY])) is not None:
             self._old = old
             await self.async_set_unique_id(old.unique_id or str(old.data[CONF_SITE_ID]))
-            if self.hass.config_entries.async_entry_for_domain_unique_id(DOMAIN, self.unique_id):
+            if existing := self.hass.config_entries.async_entry_for_domain_unique_id(DOMAIN, self.unique_id):
+                if existing.data.get(CONF_MIGRATE_FROM) == old.entry_id:
+                    # Al eerder bevestigd maar nog niet afgerond: opnieuw proberen in plaats van weggooien
+                    self.hass.config_entries.async_schedule_reload(existing.entry_id)
+                    return self.async_abort(reason="migration_pending", description_placeholders={"site": old.title})
                 return await self.async_step_migrate_replace()
             return await self.async_step_migrate_confirm()
 

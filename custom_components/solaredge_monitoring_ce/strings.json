@@ -62,7 +62,8 @@
       "already_configured": "This site is already configured.",
       "cannot_connect": "Could not retrieve your sites from SolarEdge.",
       "no_sites": "No sites found for this account.",
-      "reauth_successful": "Logged in again successfully."
+      "reauth_successful": "Logged in again successfully.",
+      "migration_pending": "The takeover of {site} was already started but has not finished. It is being retried now. If it keeps failing, restart Home Assistant."
     }
   },
   "options": {

@@ -7,13 +7,22 @@ from typing import Any
 from unittest.mock import patch
 
 from homeassistant import config_entries
+from homeassistant.components.sensor import SensorEntity
 from homeassistant.config_entries import ConfigEntryDisabler, ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import entity_sources
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    MockModule,
+    MockPlatform,
+    mock_config_flow,
+    mock_integration,
+    mock_platform,
+)
 
 from custom_components.solaredge_monitoring_ce.const import CONF_MIGRATE_FROM, CONF_SITE_ID, DOMAIN, OLD_DOMAIN
 from tests.fake_session import FakeSession
@@ -268,3 +277,72 @@ async def test_migrate_choose_site_when_multiple(
     assert result["result"].data[CONF_MIGRATE_FROM] == second.entry_id  # setup gepatcht, dus nog niet overgezet
     assert second.disabled_by is ConfigEntryDisabler.USER
     assert hass.config_entries.async_get_entry(first.entry_id).disabled_by is None
+
+
+async def test_pending_migration_is_not_replaced(
+    hass: HomeAssistant, config_entry: MockConfigEntry, patch_session: FakeSession
+) -> None:
+    """Een eerder vastgelopen overzetting wordt opnieuw geprobeerd, niet als dubbele installatie verwijderd."""
+    old = old_entry(entry_data(config_entry), disabled_by=ConfigEntryDisabler.USER)
+    old.add_to_hass(hass)
+    ids = seed_old_registry(hass, old)
+    pending = new_entry(entry_data(config_entry), old.entry_id)
+    pending.add_to_hass(hass)
+
+    result = await configure(hass, await start(hass), {"next_step_id": "migrate"})
+    await hass.async_block_till_done()
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "migration_pending"
+    assert result["description_placeholders"] == {"site": "Testsite"}
+    assert hass.config_entries.async_get_entry(pending.entry_id) is not None
+    assert er.async_get(hass).async_get(ids.lifetime).config_entry_id == pending.entry_id  # opnieuw geprobeerd
+
+
+def mock_old_integration(hass: HomeAssistant) -> None:
+    """De oude integratie zoals ze echt draait: een sensor met dezelfde unique_id en hetzelfde device."""
+
+    class OldSensor(SensorEntity):
+        _attr_unique_id = f"{SITE_ID}_site_energy_lifetime"
+        _attr_native_value = 1.0
+        _attr_device_info = DeviceInfo(identifiers={(OLD_DOMAIN, f"site_{SITE_ID}")})
+
+    async def setup_platform(hass: HomeAssistant, entry: Any, async_add_entities: Any) -> None:
+        async_add_entities([OldSensor()])
+
+    async def setup_entry(hass: HomeAssistant, entry: Any) -> bool:
+        await hass.config_entries.async_forward_entry_setups(entry, ["sensor"])
+        return True
+
+    async def unload_entry(hass: HomeAssistant, entry: Any) -> bool:
+        return await hass.config_entries.async_unload_platforms(entry, ["sensor"])
+
+    mock_integration(hass, MockModule(OLD_DOMAIN, async_setup_entry=setup_entry, async_unload_entry=unload_entry))
+    mock_platform(hass, f"{OLD_DOMAIN}.sensor", MockPlatform(async_setup_entry=setup_platform))
+    mock_platform(hass, f"{OLD_DOMAIN}.config_flow", None)
+
+
+async def test_migrate_while_old_integration_is_running(
+    hass: HomeAssistant, config_entry: MockConfigEntry, patch_session: FakeSession
+) -> None:
+    mock_old_integration(hass)
+    old = old_entry(entry_data(config_entry))
+    old.add_to_hass(hass)
+    ids = seed_old_registry(hass, old)
+    with mock_config_flow(OLD_DOMAIN, config_entries.ConfigFlow):
+        assert await hass.config_entries.async_setup(old.entry_id)
+        await hass.async_block_till_done()
+        assert old.state is ConfigEntryState.LOADED
+        assert ids.lifetime in entity_sources(hass)
+
+        result = await configure(hass, await start(hass), {"next_step_id": "migrate"})
+        result = await configure(hass, result, {})
+        await hass.async_block_till_done()
+
+    new = result["result"]
+    assert new.state is ConfigEntryState.LOADED
+    assert hass.config_entries.async_get_entry(old.entry_id) is None
+    entities = er.async_get(hass)
+    assert entities.async_get_entity_id("sensor", DOMAIN, f"{SITE_ID}_site_energy_lifetime") == ids.lifetime
+    assert entities.async_get_entity_id("sensor", OLD_DOMAIN, f"{SITE_ID}_site_energy_lifetime") is None
+    assert hass.states.get(ids.lifetime) is not None
