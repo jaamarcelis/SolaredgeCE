@@ -76,3 +76,39 @@ Integratietests met een `MockConfigEntry` voor het oude domein en registry-items
 - overzetten terwijl er al een nieuwe installatie voor de site bestaat: die wordt eerst verwijderd;
 - de nieuwe start terwijl SolarEdge onbereikbaar is: de migratie is toch gedaan;
 - zonder oude installatie: de flow gaat direct naar inloggen, zoals nu.
+
+## Aanvulling: herstellen nadat de oude installatie verwijderd is (optie A)
+
+**Waarom.** De Marketplace (HACS) wil de oude code pas verwijderen als de oude installatie weg is, en kan door de
+domeinwijziging niet bijwerken. Gebruikers moeten de oude installatie dus verwijderen voordat ze de nieuwe versie kunnen
+installeren, en dan heeft de migratie hierboven niets meer om over te zetten.
+
+**Wat er na het verwijderen nog is** (HA 2026.10): de historie en statistieken staan in de database, gekoppeld aan de
+entity_id. De entity registry bewaart verwijderde entities 30 dagen (`deleted_entities`): entity_id, unique_id, platform,
+naam, icoon, gebied, labels, categorieën, aliassen, device class, opties, en of ze uitgezet of verborgen waren. De device
+registry bewaart verwijderde devices 30 dagen (`deleted_devices`): identifiers, naam die de gebruiker gaf, gebied, labels
+en of ze uitgezet waren. De login, de instellingen en de config entry-ID zijn weg.
+
+**Aanpakken.** A (gekozen): herstellen uit de verwijderde registry-items. B (afgevallen): de nieuwe versie in een aparte
+repository, zodat oud en nieuw naast elkaar kunnen staan. Afgevallen omdat elke gebruiker een andere repository moet
+toevoegen en deze repository dan op het oude domein blijft steken.
+
+**Hoe het werkt.** Bij elke start van een installatie, als er geen `migrate_from` is:
+1. **Entities, vóór de platforms worden geladen.** Neem elke verwijderde entity met platform `solaredge_monitoring` en een
+   unique_id die begint met `<site_id>_`. Sla haar over als er al een entity met platform `solaredge_monitoring_ce` en die
+   unique_id bestaat, of als er een verwijderde bestaat (die herstelt HA zelf). Maak anders het registry-item aan met de oude
+   entity_id als `suggested_object_id`, en neem over: of ze uitgezet of verborgen was (behalve `config_entry`), naam, icoon,
+   gebied, labels, categorieën, aliassen, device class en opties. Is de oude entity_id intussen bezet, dan kiest HA een
+   andere; die entity begint dan zonder historie (gelogd).
+2. **Devices, nadat de integratie ze heeft aangemaakt.** Zoek bij elk device van de installatie een verwijderd device met
+   dezelfde identifier-waarde onder `solaredge_monitoring`, en neem over: de naam die de gebruiker gaf, gebied, labels en
+   uitgezet door de gebruiker. Dat laatste alleen bij een device dat nog niet zelf door de gebruiker is aangepast.
+
+**Mijn keuzes (te controleren).**
+- Het herstellen gebeurt automatisch, zonder vraag. Zonder herstel zou de nieuwe integratie dezelfde entities toch nieuw
+  aanmaken, alleen zonder historie. Er is dus niets om tegen te kiezen.
+- De geleerde historielimieten gaan niet mee: de verwijderde items onthouden de oude config entry-ID niet. De limieten
+  worden vanzelf opnieuw geleerd.
+- Tot 30 dagen na het verwijderen. Daarna heeft HA de verwijderde items opgeruimd en begint de integratie schoon.
+- README en release notes: verwijder de oude installatie, verwijder de integratie in HACS, installeer de bèta, voeg de
+  integratie toe en log in. Login en instellingen moet je opnieuw invullen; entities, namen en historie komen terug.
