@@ -3,11 +3,34 @@
     "step": {
       "user": {
         "title": "SolarEdge Monitoring CE",
+        "description": "Er is een installatie van de vorige integratie (SolarEdge Monitoring) gevonden.",
+        "menu_options": {
+          "migrate": "Bestaande installatie overzetten (entities en historie blijven behouden)",
+          "login": "Nieuwe installatie (inloggen)"
+        }
+      },
+      "login": {
+        "title": "SolarEdge Monitoring CE",
         "description": "Log in met het account dat je op monitoring.solaredge.com gebruikt.",
         "data": {
           "username": "E-mailadres",
           "password": "Wachtwoord"
         }
+      },
+      "migrate": {
+        "title": "Installatie overzetten",
+        "description": "Kies de site die je wilt overzetten.",
+        "data": {
+          "old_entry": "Site"
+        }
+      },
+      "migrate_confirm": {
+        "title": "Installatie overzetten",
+        "description": "{site} wordt overgezet naar SolarEdge Monitoring CE. Entities, devices, historie, instellingen en login blijven behouden; de oude installatie wordt uitgeschakeld en daarna verwijderd. Daarna kun je de oude integratie (SolarEdge Monitoring) in HACS verwijderen."
+      },
+      "migrate_replace": {
+        "title": "Installatie overzetten",
+        "description": "SolarEdge Monitoring CE is al ingesteld voor {site}. Die installatie wordt eerst verwijderd, inclusief de historie van haar eigen sensoren.\n\nDaarna wordt {site} overgezet naar SolarEdge Monitoring CE. Entities, devices, historie, instellingen en login van de oude installatie blijven behouden; de oude installatie wordt uitgeschakeld en daarna verwijderd. Daarna kun je de oude integratie (SolarEdge Monitoring) in HACS verwijderen."
       },
       "mfa": {
         "title": "Tweestapsverificatie",

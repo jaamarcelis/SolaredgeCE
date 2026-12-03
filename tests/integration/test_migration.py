@@ -6,14 +6,16 @@ from dataclasses import dataclass
 from typing import Any
 from unittest.mock import patch
 
+from homeassistant import config_entries
 from homeassistant.config_entries import ConfigEntryDisabler, ConfigEntryState
 from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity import entity_sources
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.solaredge_monitoring_ce.const import CONF_MIGRATE_FROM, DOMAIN, OLD_DOMAIN
+from custom_components.solaredge_monitoring_ce.const import CONF_MIGRATE_FROM, CONF_SITE_ID, DOMAIN, OLD_DOMAIN
 from tests.fake_session import FakeSession
 from tests.helpers import SITE_ID
 from tests.integration.conftest import build_session, site_responses
@@ -164,3 +166,105 @@ async def test_setup_without_marker_is_unchanged(
 ) -> None:
     await setup(hass, config_entry, api_session)
     assert config_entry.state is ConfigEntryState.LOADED
+
+
+# --- Aanbieden in de config flow -------------------------------------------------------------------
+
+
+async def start(hass: HomeAssistant) -> dict[str, Any]:
+    return await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+
+
+async def configure(hass: HomeAssistant, result: dict[str, Any], data: dict[str, Any]) -> dict[str, Any]:
+    return await hass.config_entries.flow.async_configure(result["flow_id"], data)
+
+
+async def test_flow_without_old_entry_shows_login(hass: HomeAssistant, patch_session: FakeSession) -> None:
+    result = await start(hass)
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "login"
+
+
+async def test_ignored_old_entry_not_offered(
+    hass: HomeAssistant, config_entry: MockConfigEntry, patch_session: FakeSession
+) -> None:
+    old_entry(entry_data(config_entry), source=config_entries.SOURCE_IGNORE).add_to_hass(hass)
+    assert (await start(hass))["step_id"] == "login"
+
+
+async def test_migrate_via_flow(hass: HomeAssistant, config_entry: MockConfigEntry, patch_session: FakeSession) -> None:
+    old = old_entry(entry_data(config_entry))
+    old.add_to_hass(hass)
+    ids = seed_old_registry(hass, old)
+
+    result = await start(hass)
+    assert result["type"] is FlowResultType.MENU
+    assert result["menu_options"] == ["migrate", "login"]
+    result = await configure(hass, result, {"next_step_id": "migrate"})
+    assert result["step_id"] == "migrate_confirm"
+    assert result["description_placeholders"] == {"site": "Testsite"}
+    result = await configure(hass, result, {})
+    await hass.async_block_till_done()
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    new = result["result"]
+    assert new.unique_id == str(SITE_ID)
+    assert new.title == "Testsite"
+    assert new.options == {"live_interval": 30}
+    assert new.data["password"] == "geheim"
+    assert new.data["tokens"] == config_entry.data["tokens"]
+    assert CONF_MIGRATE_FROM not in new.data
+    assert new.state is ConfigEntryState.LOADED
+    assert hass.config_entries.async_get_entry(old.entry_id) is None
+    assert er.async_get(hass).async_get(ids.lifetime).config_entry_id == new.entry_id
+
+
+async def test_migrate_replaces_existing_new_entry(
+    hass: HomeAssistant, config_entry: MockConfigEntry, patch_session: FakeSession
+) -> None:
+    old = old_entry(entry_data(config_entry))
+    old.add_to_hass(hass)
+    ids = seed_old_registry(hass, old)
+    config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    entities = er.async_get(hass)
+    duplicate = entities.async_get_entity_id("sensor", DOMAIN, f"{SITE_ID}_site_energy_lifetime")
+    assert duplicate
+    assert duplicate != ids.lifetime
+
+    result = await configure(hass, await start(hass), {"next_step_id": "migrate"})
+    assert result["step_id"] == "migrate_replace"
+    assert result["description_placeholders"] == {"site": "Testsite"}
+    result = await configure(hass, result, {})
+    await hass.async_block_till_done()
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert hass.config_entries.async_get_entry(config_entry.entry_id) is None
+    assert entities.async_get(duplicate) is None
+    assert entities.async_get_entity_id("sensor", DOMAIN, f"{SITE_ID}_site_energy_lifetime") == ids.lifetime
+    assert result["result"].state is ConfigEntryState.LOADED
+
+
+async def test_migrate_choose_site_when_multiple(
+    hass: HomeAssistant, config_entry: MockConfigEntry, patch_session: FakeSession
+) -> None:
+    first = old_entry(entry_data(config_entry))
+    first.add_to_hass(hass)
+    second = old_entry({**entry_data(config_entry), CONF_SITE_ID: 2}, title="Schuur", unique_id="2")
+    second.add_to_hass(hass)
+
+    result = await configure(hass, await start(hass), {"next_step_id": "migrate"})
+    assert result["step_id"] == "migrate"
+    with patch("custom_components.solaredge_monitoring_ce.async_setup_entry", return_value=True):
+        result = await configure(hass, result, {"old_entry": second.entry_id})
+        assert result["step_id"] == "migrate_confirm"
+        assert result["description_placeholders"] == {"site": "Schuur"}
+        result = await configure(hass, result, {})
+        await hass.async_block_till_done()
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["result"].unique_id == "2"
+    assert result["result"].data[CONF_MIGRATE_FROM] == second.entry_id  # setup gepatcht, dus nog niet overgezet
+    assert second.disabled_by is ConfigEntryDisabler.USER
+    assert hass.config_entries.async_get_entry(first.entry_id).disabled_by is None

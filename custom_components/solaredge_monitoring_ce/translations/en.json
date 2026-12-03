@@ -3,11 +3,34 @@
     "step": {
       "user": {
         "title": "SolarEdge Monitoring CE",
+        "description": "An installation of the previous integration (SolarEdge Monitoring) was found.",
+        "menu_options": {
+          "migrate": "Take over the existing installation (keeps entities and history)",
+          "login": "New installation (log in)"
+        }
+      },
+      "login": {
+        "title": "SolarEdge Monitoring CE",
         "description": "Log in with the account you use on monitoring.solaredge.com.",
         "data": {
           "username": "Email address",
           "password": "Password"
         }
+      },
+      "migrate": {
+        "title": "Take over installation",
+        "description": "Choose the site to take over.",
+        "data": {
+          "old_entry": "Site"
+        }
+      },
+      "migrate_confirm": {
+        "title": "Take over installation",
+        "description": "{site} is moved to SolarEdge Monitoring CE. Entities, devices, history, settings and login are kept; the old installation is disabled and then removed. Afterwards you can remove the old integration (SolarEdge Monitoring) in HACS."
+      },
+      "migrate_replace": {
+        "title": "Take over installation",
+        "description": "SolarEdge Monitoring CE is already set up for {site}. That installation is removed first, including the history of its own sensors.\n\n{site} is then moved to SolarEdge Monitoring CE. Entities, devices, history, settings and login of the old installation are kept; the old installation is disabled and then removed. Afterwards you can remove the old integration (SolarEdge Monitoring) in HACS."
       },
       "mfa": {
         "title": "Two-factor authentication",
