@@ -21,14 +21,16 @@ Ten opzichte van de officiële integratie `solaredge` (publieke API, max. 300 ca
 Handmatig installeren kan ook: kopieer `custom_components/solaredge_monitoring_ce` naar `config/custom_components/`.
 
 ### Overstappen van SolarEdge Monitoring
-Deze integratie heette eerder *SolarEdge Monitoring* (domein `solaredge_monitoring`). Gebruik je die versie, dan kun je overstappen zonder iets kwijt te raken:
+Deze integratie heette eerder *SolarEdge Monitoring* (domein `solaredge_monitoring`). Door de nieuwe naam kan HACS niet rechtstreeks bijwerken, en HACS verwijdert de oude versie pas als de installatie ervan weg is. Zo stap je over zonder je historie kwijt te raken:
 
-1. **HACS kan niet rechtstreeks bijwerken**, omdat het domein veranderd is. Verwijder de integratie daarom in HACS (⋮ → *Verwijderen*). HACS verwijdert alleen de code; je installatie, entities en historie blijven in Home Assistant staan. Verwijder de integratie **niet** bij *Instellingen → Apparaten & diensten*.
-2. Installeer de repository opnieuw in HACS, versie 1.0.0 of hoger. Zolang 1.0.0 een bètaversie is, zet je eerst *Bètaversies tonen* aan. Herstart Home Assistant. Tot de volgende stap zijn de oude sensoren *niet beschikbaar*.
-3. **Instellingen → Apparaten & diensten → Integratie toevoegen → SolarEdge Monitoring CE** en kies **Bestaande installatie overzetten**.
-4. Entities en hun entity_id's, devices, historie en statistieken, instellingen en login blijven behouden. De oude installatie wordt uitgeschakeld en daarna verwijderd. Automatiseringen, dashboards en het energiedashboard blijven gewoon werken.
+1. Verwijder de integratie in HACS (⋮ → *Verwijderen*). HACS vraagt of het de installatie van *SolarEdge Monitoring* mag verwijderen: dat is goed. Of verwijder die eerst zelf bij **Instellingen → Apparaten & diensten**.
+2. Installeer de repository opnieuw in HACS, versie 1.0.0 of hoger. Zolang 1.0.0 een bètaversie is, zet je eerst *Bètaversies tonen* aan. Herstart Home Assistant.
+3. **Instellingen → Apparaten & diensten → Integratie toevoegen → SolarEdge Monitoring CE**, log in en kies je site.
+4. De integratie zet de entities van de vorige installatie terug met dezelfde entity_id's. Daarmee lopen de historie en statistieken door, en blijven automatiseringen, dashboards en het energiedashboard werken. Ook de namen, gebieden, labels en verborgen of uitgezette entities en devices komen terug.
 
-Heb je meerdere sites, dan doe je dit per site. Had je SolarEdge Monitoring CE al toegevoegd naast de oude integratie, dan wordt die installatie eerst verwijderd, inclusief de korte historie van haar sensoren (die met `_2` achter de naam).
+Doe dit binnen 30 dagen na het verwijderen: daarna ruimt Home Assistant de gegevens van verwijderde entities op. Je login en de instellingen van de integratie (intervallen, updatevenster) vul je opnieuw in.
+
+Staat de installatie van *SolarEdge Monitoring* nog bij **Apparaten & diensten** (bijvoorbeeld omdat je de code handmatig hebt vervangen), dan biedt *Integratie toevoegen* ook **Bestaande installatie overzetten** aan. Daarbij blijven ook login en instellingen behouden.
 
 ### Inloggen en sessie
 - De integratie logt in via AWS Cognito (SRP), net als de website. Je wachtwoord gaat niet over de lijn.
