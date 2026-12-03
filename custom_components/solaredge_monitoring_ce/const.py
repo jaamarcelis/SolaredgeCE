@@ -12,6 +12,10 @@ CONF_SITE_ID: Final = "site_id"
 CONF_SITE_NAME: Final = "site_name"
 CONF_TOKENS: Final = "tokens"
 
+# Overzetten van de oude integratie (zelfde code onder het domein van vóór de hernoeming)
+OLD_DOMAIN: Final = "solaredge_monitoring"
+CONF_MIGRATE_FROM: Final = "migrate_from"  # entry_id van de oude installatie, tot het overzetten klaar is
+
 # Opties
 CONF_LIVE_INTERVAL: Final = "live_interval"  # seconden
 CONF_ENERGY_INTERVAL: Final = "energy_interval"  # minuten
