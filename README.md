@@ -20,6 +20,16 @@ Ten opzichte van de officiële integratie `solaredge` (publieke API, max. 300 ca
 
 Handmatig installeren kan ook: kopieer `custom_components/solaredge_monitoring_ce` naar `config/custom_components/`.
 
+### Overstappen van SolarEdge Monitoring
+Deze integratie heette eerder *SolarEdge Monitoring* (domein `solaredge_monitoring`). Gebruik je die versie, dan kun je overstappen zonder iets kwijt te raken:
+
+1. Installeer **SolarEdge Monitoring CE** via HACS en herstart Home Assistant. Laat de oude integratie voorlopig staan.
+2. **Instellingen → Apparaten & diensten → Integratie toevoegen → SolarEdge Monitoring CE** en kies **Bestaande installatie overzetten**.
+3. Entities en hun entity_id's, devices, historie en statistieken, instellingen en login blijven behouden. De oude installatie wordt uitgeschakeld en daarna verwijderd. Automatiseringen, dashboards en het energiedashboard blijven gewoon werken.
+4. Verwijder daarna **SolarEdge Monitoring** in HACS en herstart.
+
+Heb je meerdere sites, dan doe je dit per site. Had je SolarEdge Monitoring CE al toegevoegd naast de oude integratie, dan wordt die installatie eerst verwijderd, inclusief de korte historie van haar sensoren (die met `_2` achter de naam).
+
 ### Inloggen en sessie
 - De integratie logt in via AWS Cognito (SRP), net als de website. Je wachtwoord gaat niet over de lijn.
 - Wachtwoord en tokens worden in de config entry bewaard. Het access token (1 uur) wordt automatisch vernieuwd met het refresh token (30 dagen). Daarna logt de integratie stil opnieuw in met je wachtwoord.
