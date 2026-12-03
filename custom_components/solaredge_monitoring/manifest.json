@@ -1,6 +1,6 @@
 {
   "domain": "solaredge_monitoring",
-  "name": "SolarEdge Monitoring",
+  "name": "SolarEdge Monitoring CE",
   "after_dependencies": [
     "recorder"
   ],

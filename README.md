@@ -1,4 +1,4 @@
-# SolarEdge Monitoring voor Home Assistant
+# SolarEdge Monitoring CE voor Home Assistant
 
 Custom integratie (HACS) die de data van **monitoring.solaredge.com** in Home Assistant brengt, via dezelfde API als de webapp. Je logt in met je gewone SolarEdge-account. Een API-key is niet nodig.
 
@@ -14,8 +14,8 @@ Ten opzichte van de officiële integratie `solaredge` (publieke API, max. 300 ca
 ## Installatie
 
 1. **HACS** → ⋮ → *Custom repositories* → voeg `https://github.com/jaamarcelis/SolaredgeCE` toe met type *Integration*.
-2. Installeer **SolarEdge Monitoring** en herstart Home Assistant.
-3. **Instellingen → Apparaten & diensten → Integratie toevoegen → SolarEdge Monitoring**.
+2. Installeer **SolarEdge Monitoring CE** en herstart Home Assistant.
+3. **Instellingen → Apparaten & diensten → Integratie toevoegen → SolarEdge Monitoring CE**.
 4. Log in met je e-mailadres en wachtwoord. Heb je tweestapsverificatie, dan vraagt HA daarna om de code. Heb je meerdere installaties, dan kies je er één (voeg de integratie per installatie toe).
 
 Handmatig installeren kan ook: kopieer `custom_components/solaredge_monitoring` naar `config/custom_components/`.
@@ -43,7 +43,7 @@ Devices: **site → omvormer(s) → optimizer(s)**, plus een **batterij** als je
 ### Statistieken importeren
 De statistieken van een sensor beginnen pas op het moment dat je de integratie toevoegt. De historie ervoor haal je bij SolarEdge op en importeer je in de statistieken van de sensoren zelf, zodat grafieken en het Energy-dashboard doorlopen.
 
-**Via de opties** (Instellingen → SolarEdge Monitoring → Configureren → *Statistieken importeren*):
+**Via de opties** (Instellingen → SolarEdge Monitoring CE → Configureren → *Statistieken importeren*):
 1. Kies het device (site, omvormer of optimizer). Alleen devices met sensoren waarvan SolarEdge historie heeft staan in de lijst.
 2. Kies de sensoren van dát device, het interval, de periode (van, en tot en met; leeg = vandaag) en wat er met bestaande statistieken gebeurt (overschrijven of alleen ontbrekende toevoegen).
 3. De import draait; daarna zie je per sensor hoeveel rijen er geschreven zijn.
@@ -90,7 +90,7 @@ Hoe het werkt:
 - Energie eindigt uiterlijk bij de laatste uurstatistiek: vanaf daar telt de recorder zelf verder. Heeft een sensor nog geen statistieken (net toegevoegd), dan loopt de import tot nu en zet de recorder de som daarna voort.
 
 ### Opties
-**Instellingen → SolarEdge Monitoring → Configureren:**
+**Instellingen → SolarEdge Monitoring CE → Configureren:**
 - pollintervallen per soort data (live 60 s, energie 5 min, telemetrie en panelen 15 min, weer en alerts 30 min)
 - updatevenster voor productiedata (live, energie, telemetrie, panelen): altijd (standaard), alleen tussen twee tijden, of alleen tussen zonsopgang en zonsondergang op basis van twee timestamp-sensoren naar keuze (bijv. de eigen Zonsopkomst/Zonsondergang of `sensor.sun_next_rising`/`sensor.sun_next_setting`). Buiten het venster houden de sensoren hun laatste waarde; weer, alerts en communicatie worden altijd bijgewerkt. Opent het venster, dan wordt binnen een minuut opgehaald.
 - devices per optimizer aan/uit

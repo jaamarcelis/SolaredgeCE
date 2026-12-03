@@ -2,7 +2,7 @@
   "config": {
     "step": {
       "user": {
-        "title": "SolarEdge Monitoring",
+        "title": "SolarEdge Monitoring CE",
         "description": "Log in met het account dat je op monitoring.solaredge.com gebruikt.",
         "data": {
           "username": "E-mailadres",
@@ -45,14 +45,14 @@
   "options": {
     "step": {
       "init": {
-        "title": "SolarEdge Monitoring",
+        "title": "SolarEdge Monitoring CE",
         "menu_options": {
           "settings": "Instellingen",
           "import_device": "Statistieken importeren"
         }
       },
       "settings": {
-        "title": "Instellingen SolarEdge Monitoring",
+        "title": "Instellingen SolarEdge Monitoring CE",
         "data": {
           "live_interval": "Interval live energiestroom",
           "energy_interval": "Interval energie",
@@ -317,13 +317,13 @@
       "message": "Er loopt al een import voor deze site."
     },
     "entry_not_loaded": {
-      "message": "De SolarEdge Monitoring-integratie van dit device is niet geladen."
+      "message": "De SolarEdge Monitoring CE-integratie van dit device is niet geladen."
     },
     "invalid_period": {
       "message": "De begindatum mag niet na de einddatum liggen."
     },
     "not_a_solaredge_device": {
-      "message": "Kies een device van SolarEdge Monitoring."
+      "message": "Kies een device van SolarEdge Monitoring CE."
     },
     "no_importable_metrics": {
       "message": "Dit device heeft geen sensoren met historie in SolarEdge."
@@ -348,7 +348,7 @@
       "fields": {
         "device_id": {
           "name": "Device",
-          "description": "Een device van SolarEdge Monitoring (site, omvormer of optimizer)."
+          "description": "Een device van SolarEdge Monitoring CE (site, omvormer of optimizer)."
         },
         "entity_id": {
           "name": "Sensoren",

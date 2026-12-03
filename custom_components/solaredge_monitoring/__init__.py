@@ -1,4 +1,4 @@
-"""SolarEdge Monitoring: Home Assistant-integratie voor de interne API van monitoring.solaredge.com."""
+"""SolarEdge Monitoring CE: Home Assistant-integratie voor de interne API van monitoring.solaredge.com."""
 
 from __future__ import annotations
 

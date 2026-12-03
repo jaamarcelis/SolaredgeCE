@@ -1,4 +1,4 @@
-"""Constanten van de SolarEdge Monitoring-integratie."""
+"""Constanten van de SolarEdge Monitoring CE-integratie."""
 
 from __future__ import annotations
 

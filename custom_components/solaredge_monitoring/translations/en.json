@@ -2,7 +2,7 @@
   "config": {
     "step": {
       "user": {
-        "title": "SolarEdge Monitoring",
+        "title": "SolarEdge Monitoring CE",
         "description": "Log in with the account you use on monitoring.solaredge.com.",
         "data": {
           "username": "Email address",
@@ -45,14 +45,14 @@
   "options": {
     "step": {
       "init": {
-        "title": "SolarEdge Monitoring",
+        "title": "SolarEdge Monitoring CE",
         "menu_options": {
           "settings": "Settings",
           "import_device": "Import statistics"
         }
       },
       "settings": {
-        "title": "SolarEdge Monitoring settings",
+        "title": "SolarEdge Monitoring CE settings",
         "data": {
           "live_interval": "Live power flow interval",
           "energy_interval": "Energy interval",
@@ -317,13 +317,13 @@
       "message": "An import is already running for this site."
     },
     "entry_not_loaded": {
-      "message": "The SolarEdge Monitoring integration for this device is not loaded."
+      "message": "The SolarEdge Monitoring CE integration for this device is not loaded."
     },
     "invalid_period": {
       "message": "The start date must not be after the end date."
     },
     "not_a_solaredge_device": {
-      "message": "Select a device of SolarEdge Monitoring."
+      "message": "Select a device of SolarEdge Monitoring CE."
     },
     "no_importable_metrics": {
       "message": "This device has no sensors with history in SolarEdge."
@@ -348,7 +348,7 @@
       "fields": {
         "device_id": {
           "name": "Device",
-          "description": "A SolarEdge Monitoring device (site, inverter or optimizer)."
+          "description": "A SolarEdge Monitoring CE device (site, inverter or optimizer)."
         },
         "entity_id": {
           "name": "Sensors",
