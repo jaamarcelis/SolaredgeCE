@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "SolarEdge Monitoring CE",
-        "description": "Er is een installatie van de vorige integratie (SolarEdge Monitoring) gevonden.",
+        "description": "Er is een installatie van een eerdere versie van deze integratie gevonden (SolarEdge Monitoring, domein solaredge_monitoring). Dit is niet de officiële SolarEdge-integratie (solaredge); die blijft ongewijzigd.",
         "menu_options": {
           "migrate": "Bestaande installatie overzetten (entities en historie blijven behouden)",
           "login": "Nieuwe installatie (inloggen)"

@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "SolarEdge Monitoring CE",
-        "description": "An installation of the previous integration (SolarEdge Monitoring) was found.",
+        "description": "An installation of an earlier version of this integration (SolarEdge Monitoring, domain solaredge_monitoring) was found. This is not the official SolarEdge integration (solaredge); that one is not changed.",
         "menu_options": {
           "migrate": "Take over the existing installation (keeps entities and history)",
           "login": "New installation (log in)"

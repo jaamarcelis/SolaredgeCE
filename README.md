@@ -20,7 +20,9 @@ Ten opzichte van de officiële integratie `solaredge` (publieke API, max. 300 ca
 
 Handmatig installeren kan ook: kopieer `custom_components/solaredge_monitoring_ce` naar `config/custom_components/`.
 
-### Overstappen van SolarEdge Monitoring
+### Overstappen van een eerdere versie (SolarEdge Monitoring)
+> ℹ️ Dit gaat alleen over eerdere versies van **deze** integratie: *SolarEdge Monitoring*, domein `solaredge_monitoring`, uit deze repository. Het gaat **niet** over de officiële SolarEdge-integratie van Home Assistant (domein `solaredge`). Die wordt niet overgezet of aangepast en kan gewoon naast deze integratie blijven staan.
+
 Deze integratie heette eerder *SolarEdge Monitoring* (domein `solaredge_monitoring`). Door de nieuwe naam kan HACS niet rechtstreeks bijwerken, en HACS verwijdert de oude versie pas als de installatie ervan weg is. Zo stap je over zonder je historie kwijt te raken:
 
 1. Verwijder de integratie in HACS (⋮ → *Verwijderen*). HACS vraagt of het de installatie van *SolarEdge Monitoring* mag verwijderen: dat is goed. Of verwijder die eerst zelf bij **Instellingen → Apparaten & diensten**.
