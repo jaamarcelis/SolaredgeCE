@@ -24,7 +24,7 @@ Handmatig installeren kan ook: kopieer `custom_components/solaredge_monitoring_c
 Deze integratie heette eerder *SolarEdge Monitoring* (domein `solaredge_monitoring`). Door de nieuwe naam kan HACS niet rechtstreeks bijwerken, en HACS verwijdert de oude versie pas als de installatie ervan weg is. Zo stap je over zonder je historie kwijt te raken:
 
 1. Verwijder de integratie in HACS (⋮ → *Verwijderen*). HACS vraagt of het de installatie van *SolarEdge Monitoring* mag verwijderen: dat is goed. Of verwijder die eerst zelf bij **Instellingen → Apparaten & diensten**.
-2. Installeer de repository opnieuw in HACS, versie 1.0.0 of hoger. Zolang 1.0.0 een bètaversie is, zet je eerst *Bètaversies tonen* aan. Herstart Home Assistant.
+2. Installeer de repository opnieuw in HACS, versie 1.0.0 of hoger. Herstart Home Assistant.
 3. **Instellingen → Apparaten & diensten → Integratie toevoegen → SolarEdge Monitoring CE**, log in en kies je site.
 4. De integratie zet de entities van de vorige installatie terug met dezelfde entity_id's. Daarmee lopen de historie en statistieken door, en blijven automatiseringen, dashboards en het energiedashboard werken die entities gebruiken. Ook de namen, gebieden, labels en verborgen of uitgezette entities en devices komen terug. Alleen de devices zelf zijn nieuw: automatiseringen en scripts die een device kiezen (device-triggers, -voorwaarden en -acties, of een device als doel) moet je opnieuw naar het device laten wijzen.
 
