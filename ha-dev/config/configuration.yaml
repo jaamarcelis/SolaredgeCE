@@ -3,4 +3,4 @@ default_config:
 logger:
   default: info
   logs:
-    custom_components.solaredge_monitoring: debug
+    custom_components.solaredge_monitoring_ce: debug

@@ -10,7 +10,7 @@ import aiohttp
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME, Platform
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
+from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryError, ConfigEntryNotReady
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
@@ -29,6 +29,8 @@ from .const import CONF_SITE_ID, CONF_TOKENS, DOMAIN
 from .coordinator import SolarEdgeRuntimeData
 from .discovery import async_discover
 from .entity import async_register_devices
+from .migration import MigrationError, async_migrate_old_entry
+from .restore import async_restore_devices, async_restore_entities
 from .services import async_setup_services
 
 _LOGGER = logging.getLogger(__name__)
@@ -65,6 +67,13 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 async def async_setup_entry(hass: HomeAssistant, entry: SolarEdgeConfigEntry) -> bool:
     """Ontdek de site, start de coordinators en de platforms."""
+    # Eerst een oude installatie overzetten, zodat de entities hun entity_id en historie houden (ook als SolarEdge
+    # onbereikbaar is). Mislukt dat, dan geen entities aanmaken: die zouden met _2 naast de oude komen te staan.
+    try:
+        await async_migrate_old_entry(hass, entry)
+    except MigrationError as err:
+        raise ConfigEntryError(str(err)) from err
+
     client = create_client(hass, entry)
     try:
         model = await async_discover(client, entry.data[CONF_SITE_ID])
@@ -78,8 +87,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: SolarEdgeConfigEntry) ->
     await asyncio.gather(*(c.async_config_entry_first_refresh() for c in runtime.coordinators))
     entry.runtime_data = runtime
 
+    # Was de oude installatie al verwijderd, dan de entities met hun oude entity_id terugzetten (historie loopt door).
+    # Pas na het ophalen, zodat een mislukte start alles voor de volgende poging laat.
+    restored = async_restore_entities(hass, entry, model.site_id)
+
     # Devices eerst registreren (ouders voor kinderen), daarna de entities
     async_register_devices(hass, entry, model, include_optimizers=runtime.panels is not None)
+    if restored:
+        async_restore_devices(hass, entry)
     _remove_import_button(hass, model.site_id)
     _track_window_opening(hass, entry, runtime)
 

@@ -11,7 +11,7 @@ services:
       - "8123:8123"
     volumes:
       - ./config:/config
-      - ../custom_components/solaredge_monitoring:/config/custom_components/solaredge_monitoring:ro
+      - ../custom_components/solaredge_monitoring_ce:/config/custom_components/solaredge_monitoring_ce:ro
     environment:
       - TZ=Europe/Amsterdam
     restart: unless-stopped

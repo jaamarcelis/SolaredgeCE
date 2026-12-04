@@ -10,12 +10,12 @@ from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.solaredge_monitoring.api import AuthTokens, InvalidCredentialsError, MfaRequiredError
-from custom_components.solaredge_monitoring.const import CONF_SITE_ID, CONF_TOKENS, DOMAIN
+from custom_components.solaredge_monitoring_ce.api import AuthTokens, InvalidCredentialsError, MfaRequiredError
+from custom_components.solaredge_monitoring_ce.const import CONF_SITE_ID, CONF_TOKENS, DOMAIN
 from tests.fake_session import FakeSession
 from tests.helpers import SITE_ID, make_jwt
 
-AUTH = "custom_components.solaredge_monitoring.config_flow.CognitoAuthenticator"
+AUTH = "custom_components.solaredge_monitoring_ce.config_flow.CognitoAuthenticator"
 
 
 def tokens() -> AuthTokens:
@@ -114,7 +114,7 @@ async def test_reauth_updates_password_and_tokens(
     new_tokens = tokens()
     with (
         patch(AUTH) as auth,
-        patch("custom_components.solaredge_monitoring.async_setup_entry", return_value=True),
+        patch("custom_components.solaredge_monitoring_ce.async_setup_entry", return_value=True),
     ):
         auth.return_value.async_login = AsyncMock(return_value=new_tokens)
         result = await config_entry.start_reauth_flow(hass)

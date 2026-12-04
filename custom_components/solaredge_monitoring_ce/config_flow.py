@@ -10,7 +10,15 @@ from typing import Any
 
 import aiohttp
 from homeassistant.components.sensor import SensorDeviceClass
-from homeassistant.config_entries import ConfigEntry, ConfigEntryState, ConfigFlow, ConfigFlowResult, OptionsFlowWithReload
+from homeassistant.config_entries import (
+    SOURCE_IGNORE,
+    ConfigEntry,
+    ConfigEntryDisabler,
+    ConfigEntryState,
+    ConfigFlow,
+    ConfigFlowResult,
+    OptionsFlowWithReload,
+)
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
 from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError
@@ -53,6 +61,7 @@ from .const import (
     CONF_INCLUDE_OPTIMIZERS,
     CONF_INFO_INTERVAL,
     CONF_LIVE_INTERVAL,
+    CONF_MIGRATE_FROM,
     CONF_PANELS_INTERVAL,
     CONF_SITE_ID,
     CONF_SITE_NAME,
@@ -79,6 +88,7 @@ from .const import (
     HISTORY_MODE_OVERWRITE,
     HISTORY_MODES,
     MAX_HISTORY_DAYS,
+    OLD_DOMAIN,
     UPDATE_WINDOW_ALWAYS,
     UPDATE_WINDOW_SUN,
     UPDATE_WINDOW_TIME,
@@ -98,6 +108,7 @@ CONF_END = "end"
 CONF_MODE = "mode"
 
 CONF_MFA_CODE = "mfa_code"
+CONF_OLD_ENTRY = "old_entry"
 
 USER_SCHEMA = vol.Schema(
     {
@@ -122,6 +133,7 @@ class SolarEdgeMonitoringConfigFlow(ConfigFlow, domain=DOMAIN):
         self._mfa: MfaRequiredError | None = None
         self._tokens: AuthTokens | None = None
         self._sites: dict[str, tuple[str, str | None]] = {}
+        self._old: ConfigEntry | None = None
 
     @staticmethod
     @callback
@@ -146,9 +158,78 @@ class SolarEdgeMonitoringConfigFlow(ConfigFlow, domain=DOMAIN):
             errors["base"] = "cannot_connect"
         return False
 
-    # --- Nieuwe installatie ----------------------------------------------------------------------
+    # --- Begin: overzetten of nieuw ------------------------------------------------------------
+
+    def _old_entries(self) -> list[ConfigEntry]:
+        """Installaties van de oude integratie die overgezet kunnen worden."""
+        return [e for e in self.hass.config_entries.async_entries(OLD_DOMAIN) if e.source != SOURCE_IGNORE]
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Is de oude integratie aanwezig, dan eerst de keuze tussen overzetten en een nieuwe installatie."""
+        if self._old_entries():
+            return self.async_show_menu(step_id="user", menu_options=["migrate", "login"])
+        return await self.async_step_login()
+
+    # --- Overzetten van de oude integratie -------------------------------------------------------
+
+    async def async_step_migrate(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Kies de oude installatie (automatisch als er maar één is)."""
+        old_entries = {e.entry_id: e for e in self._old_entries()}
+        if user_input is None and len(old_entries) == 1:
+            user_input = {CONF_OLD_ENTRY: next(iter(old_entries))}
+        if user_input is not None and (old := old_entries.get(user_input[CONF_OLD_ENTRY])) is not None:
+            self._old = old
+            await self.async_set_unique_id(old.unique_id or str(old.data[CONF_SITE_ID]))
+            if existing := self.hass.config_entries.async_entry_for_domain_unique_id(DOMAIN, self.unique_id):
+                if existing.data.get(CONF_MIGRATE_FROM) == old.entry_id:
+                    # Al eerder bevestigd maar nog niet afgerond: opnieuw proberen in plaats van weggooien
+                    self.hass.config_entries.async_schedule_reload(existing.entry_id)
+                    return self.async_abort(reason="migration_pending", description_placeholders={"site": old.title})
+                return await self.async_step_migrate_replace()
+            return await self.async_step_migrate_confirm()
+
+        options = [
+            SelectOptionDict(value=e.entry_id, label=f"{e.title} ({e.data.get(CONF_SITE_ID, e.unique_id)})")
+            for e in old_entries.values()
+        ]
+        return self.async_show_form(
+            step_id="migrate",
+            data_schema=vol.Schema({vol.Required(CONF_OLD_ENTRY): SelectSelector(SelectSelectorConfig(options=options))}),
+        )
+
+    async def async_step_migrate_confirm(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Bevestig het overzetten."""
+        if user_input is not None:
+            return await self._start_migration()
+        return self._migrate_form("migrate_confirm")
+
+    async def async_step_migrate_replace(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Bevestig het overzetten; de nieuwe installatie die er al is, wordt eerst verwijderd."""
+        if user_input is not None:
+            if existing := self.hass.config_entries.async_entry_for_domain_unique_id(DOMAIN, self.unique_id):
+                await self.hass.config_entries.async_remove(existing.entry_id)
+            return await self._start_migration()
+        return self._migrate_form("migrate_replace")
+
+    def _migrate_form(self, step_id: str) -> ConfigFlowResult:
+        assert self._old is not None
+        return self.async_show_form(
+            step_id=step_id, data_schema=vol.Schema({}), description_placeholders={"site": self._old.title}
+        )
+
+    async def _start_migration(self) -> ConfigFlowResult:
+        """Schakel de oude installatie uit en maak de nieuwe aan; het overzetten zelf gebeurt bij de eerste start."""
+        old = self._old
+        assert old is not None
+        # Uitschakelen stopt de oude installatie en houdt haar ook na een herstart uit, zodat haar entities vrij zijn
+        await self.hass.config_entries.async_set_disabled_by(old.entry_id, ConfigEntryDisabler.USER)
+        return self.async_create_entry(
+            title=old.title, data={**old.data, CONF_MIGRATE_FROM: old.entry_id}, options=dict(old.options)
+        )
+
+    # --- Nieuwe installatie ----------------------------------------------------------------------
+
+    async def async_step_login(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """E-mailadres en wachtwoord."""
         errors: dict[str, str] = {}
         if user_input is not None:
@@ -159,7 +240,7 @@ class SolarEdgeMonitoringConfigFlow(ConfigFlow, domain=DOMAIN):
             if self._mfa:
                 return await self.async_step_mfa()
         return self.async_show_form(
-            step_id="user", data_schema=self.add_suggested_values_to_schema(USER_SCHEMA, user_input), errors=errors
+            step_id="login", data_schema=self.add_suggested_values_to_schema(USER_SCHEMA, user_input), errors=errors
         )
 
     async def async_step_mfa(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:

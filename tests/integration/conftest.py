@@ -10,7 +10,7 @@ from unittest.mock import patch
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.solaredge_monitoring.const import CONF_SITE_ID, CONF_SITE_NAME, CONF_TOKENS, DOMAIN
+from custom_components.solaredge_monitoring_ce.const import CONF_SITE_ID, CONF_SITE_NAME, CONF_TOKENS, DOMAIN
 from tests.fake_session import FakeSession
 from tests.helpers import SITE_ID, load_fixture, make_jwt
 
@@ -140,8 +140,8 @@ def api_session() -> FakeSession:
 def patch_session(api_session: FakeSession) -> Generator[FakeSession]:
     """Laat de integratie de nep-sessie gebruiken."""
     with (
-        patch("custom_components.solaredge_monitoring.async_create_clientsession", return_value=api_session),
-        patch("custom_components.solaredge_monitoring.config_flow.async_get_clientsession", return_value=api_session),
+        patch("custom_components.solaredge_monitoring_ce.async_create_clientsession", return_value=api_session),
+        patch("custom_components.solaredge_monitoring_ce.config_flow.async_get_clientsession", return_value=api_session),
     ):
         yield api_session
 

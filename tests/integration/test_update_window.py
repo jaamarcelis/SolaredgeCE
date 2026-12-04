@@ -11,7 +11,7 @@ from homeassistant.util import dt as dt_util
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
 
-from custom_components.solaredge_monitoring.const import (
+from custom_components.solaredge_monitoring_ce.const import (
     CONF_LIVE_INTERVAL,
     CONF_SUNRISE_ENTITY,
     CONF_SUNSET_ENTITY,
@@ -19,7 +19,7 @@ from custom_components.solaredge_monitoring.const import (
     CONF_WINDOW_END,
     CONF_WINDOW_START,
 )
-from custom_components.solaredge_monitoring.update_window import in_window
+from custom_components.solaredge_monitoring_ce.update_window import in_window
 from tests.fake_session import FakeSession
 
 LIVE = "power-flow/v2/sites"
@@ -39,7 +39,7 @@ def count(session: FakeSession, fragment: str) -> int:
 async def setup(hass: HomeAssistant, entry: MockConfigEntry, session: FakeSession, options: dict) -> None:
     entry.add_to_hass(hass)
     hass.config_entries.async_update_entry(entry, options=options)
-    with patch("custom_components.solaredge_monitoring.async_create_clientsession", return_value=session):
+    with patch("custom_components.solaredge_monitoring_ce.async_create_clientsession", return_value=session):
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
 

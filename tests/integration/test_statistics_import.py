@@ -21,11 +21,11 @@ import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.components.recorder.common import async_wait_recording_done
 
-from custom_components.solaredge_monitoring.api import ApiError
-from custom_components.solaredge_monitoring.api.models import GenerateChartResponse, parse
-from custom_components.solaredge_monitoring.const import DOMAIN
-from custom_components.solaredge_monitoring.history_limits import HistoryLimits
-from custom_components.solaredge_monitoring.statistics_import import (
+from custom_components.solaredge_monitoring_ce.api import ApiError
+from custom_components.solaredge_monitoring_ce.api.models import GenerateChartResponse, parse
+from custom_components.solaredge_monitoring_ce.const import DOMAIN
+from custom_components.solaredge_monitoring_ce.history_limits import HistoryLimits
+from custom_components.solaredge_monitoring_ce.statistics_import import (
     Existing,
     ImportableMetric,
     Row,
@@ -866,7 +866,7 @@ async def test_import_max_site_energy(hass: HomeAssistant, config_entry: MockCon
 
     with (
         patch.dict(FAKE_FINE_AGE, {"days": 40}),
-        patch("custom_components.solaredge_monitoring.history_limits.known_limit", side_effect=_short_fine_limit),
+        patch("custom_components.solaredge_monitoring_ce.history_limits.known_limit", side_effect=_short_fine_limit),
     ):
         response = await import_statistics(
             hass, device_id=device_id(hass, config_entry, f"site_{SITE_ID}"), entity_id=[statistic_id], interval="max"
@@ -894,7 +894,7 @@ async def test_import_max_site_energy(hass: HomeAssistant, config_entry: MockCon
 
 
 def _short_fine_limit(device_type: str, metric: str, cls: str) -> Any:
-    from custom_components.solaredge_monitoring.history_limits import Limit  # noqa: PLC0415
+    from custom_components.solaredge_monitoring_ce.history_limits import Limit  # noqa: PLC0415
 
     return Limit(max_range_days=31 if cls == "fine" else 366, max_age_days=40 if cls == "fine" else None)
 

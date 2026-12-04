@@ -22,15 +22,15 @@ from zoneinfo import ZoneInfo
 import aiohttp
 import pytest
 
-from custom_components.solaredge_monitoring.api import (
+from custom_components.solaredge_monitoring_ce.api import (
     CognitoAuthenticator,
     NotApplicableError,
     SolarEdgeMonitoringClient,
     TokenManager,
     measurement_datasource,
 )
-from custom_components.solaredge_monitoring.api.models import ApiModel
-from custom_components.solaredge_monitoring.discovery import SiteModel, async_discover
+from custom_components.solaredge_monitoring_ce.api.models import ApiModel
+from custom_components.solaredge_monitoring_ce.discovery import SiteModel, async_discover
 
 pytestmark = [
     pytest.mark.live,

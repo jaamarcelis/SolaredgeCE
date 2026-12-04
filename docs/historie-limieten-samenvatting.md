@@ -39,7 +39,7 @@ De ruwe uitkomsten staan in `docs/data/`; de volledige tabel per metric staat hi
 
 ## Hoe de import hiermee omgaat
 
-- **Vastgelegde limieten.** `history_limits.py` bevat de limieten hierboven, per apparaattype en metric. Nieuwe of andere limieten (bijvoorbeeld van een driefase-omvormer) worden uit de foutmelding gelezen: *limited to N days*, *only available for the last N days*, *older than N days*. Ze worden per installatie bewaard in `.storage/solaredge_monitoring.history_limits.<entry>`, en diagnostics toont ze.
+- **Vastgelegde limieten.** `history_limits.py` bevat de limieten hierboven, per apparaattype en metric. Nieuwe of andere limieten (bijvoorbeeld van een driefase-omvormer) worden uit de foutmelding gelezen: *limited to N days*, *only available for the last N days*, *older than N days*. Ze worden per installatie bewaard in `.storage/solaredge_monitoring_ce.history_limits.<entry>`, en diagnostics toont ze.
 - **Blokken binnen de limieten.** Elk request is zo groot als toegestaan: 31 dagen fijn, 32 of 366 dagen per dag, 14 dagen voor optimizers. Een limietfout leidt tot een kleiner blok. Stille dagwaarden bij een fijne aanvraag ook: het blok wordt gehalveerd en die grens onthouden.
 - **Leeftijd.** Wat ouder is dan de grens wordt niet gevraagd, maar overgeslagen met een melding in het resultaat.
 - **Interval *Maximaal*.** Eerst alles wat per 5 minuten kan (uurrijen, plus 5-minutenrijen binnen `keep_days`). Daarvóór per dag tot de eerste productiedag uit `dashboard/data-availability`. Energie per dag komt uit de delta-metric. Momentwaarden per dag krijgen alleen een gemiddelde.
