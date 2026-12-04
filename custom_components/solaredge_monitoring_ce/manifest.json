@@ -4,10 +4,16 @@
   "after_dependencies": [
     "recorder"
   ],
+  "categories": [
+    "energy.solar_batteries"
+  ],
   "codeowners": [
     "@jaamarcelis"
   ],
   "config_flow": true,
+  "connectivity": [
+    "cloud"
+  ],
   "dependencies": [],
   "documentation": "https://github.com/jaamarcelis/SolaredgeCE",
   "integration_type": "hub",
@@ -17,5 +23,5 @@
     "custom_components.solaredge_monitoring_ce"
   ],
   "requirements": [],
-  "version": "1.0.0"
+  "version": "1.0.1"
 }
